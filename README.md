@@ -1,0 +1,55 @@
+# Caddie
+
+Golfin AI-caddie puhelimeen. Kerro matka, tuuli, korkeusero, lyöntipaikka ja mahdollinen este.
+Caddie laskee pelimatkan, valitsee mailan omista matkoistasi, kertoo tähtäyksen ja riskin ja
+ehdottaa kahta vaihtoehtoa. Lyönnin jälkeen merkitset sen lyhyeksi, hyväksi tai pitkäksi, ja
+viiden lyönnin jälkeen Caddie ehdottaa mailalle uutta matkaa.
+
+## Käynnistys
+
+```bash
+uv sync
+cp .env.example .env          # valinnainen: lisää ANTHROPIC_API_KEY
+uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
+```
+
+Avaa puhelimella `http://<koneen-ip>:8000` samassa wifissä. Selaimen valikosta "Lisää
+kotinäytölle" asentaa sovelluksen (PWA). Puheentunnistus vaatii selaimessa HTTPS-yhteyden
+tai localhostin, joten lähiverkon IP-osoitteessa mikrofoninappi voi jäädä piiloon.
+
+## Tekoälyn rooli
+
+LLM ei koskaan laske mailaa tai matkoja. Laskenta on deterministinen ja dokumentoitu
+nyrkkisääntöinä tiedostossa `app/engine.py`. Claude (`claude-haiku-5-5`, vaihdettavissa
+`.env`-tiedostossa) tekee vain kaksi asiaa:
+
+1. **Jäsentää vapaan tekstin** structured outputilla. JSON validoidaan Pydantic-skeemaa vasten,
+   ja virheellinen tai rajojen ulkopuolinen vastaus johtaa sääntöpohjaiseen jäsentimeen.
+2. **Selittää valmiin tuloksen** 2–3 lauseella. Koodi tarkistaa, ettei tekstissä ole lukuja tai
+   mailoja, joita tuloksessa ei ole. Jos on, käytetään sääntöpohjaista tekstiä.
+
+Ilman API-avainta kaikki toimii sääntöpohjaisesti.
+
+## Testit ja laaduntarkistus
+
+```bash
+uv run pytest                                # hyväksymiskriteerit, ei oikeita API-kutsuja
+uv run python scripts/eval_parser.py         # jäsentimen eval-taulukko (Claude, jos avain on)
+uv run python qa/scenarios.py URL            # 6 realistista skenaariota käsin laskettuja arvoja vasten
+uv run playwright install chromium
+uv run python qa/screenshots.py URL          # kuvakaappaukset 390 px ja 1440 px
+```
+
+## Rakenne
+
+| Polku | Sisältö |
+|---|---|
+| `app/engine.py` | Laskentamoottori ja nyrkkisäännöt |
+| `app/models.py` | Syötteen ja tuloksen skeemat ja rajat |
+| `app/parsing.py` | Sääntöjäsennin ja LLM-jäsennin |
+| `app/explain.py` | Selitys ja sen tarkistin |
+| `app/store.py` | SQLite: bägi, lyönnit, oppiva bägi |
+| `app/main.py` | FastAPI-reitit, virheviestit, CSRF-suoja |
+| `static/` | Frontend ilman build-vaihetta |
+| `assets/` | Kuvat (Unsplash), fontit ja ikonit, ks. `assets/CREDITS.md` |
+| `tests/parser_eval.json` | Jäsentimen 10 lauseen eval-taulukko |

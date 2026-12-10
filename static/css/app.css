@@ -236,7 +236,7 @@ main:focus { outline: none; }
 /* Tuulen kellotaulu: valitaan, MISTÄ tuuli tulee. Lyöntisuunta on ylös. */
 .wind { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .clock {
-  --size: 216px;
+  --size: 244px;
   position: relative; width: var(--size); height: var(--size); flex: none;
   border-radius: 50%; border: 2px solid var(--green); background: #fff;
 }
@@ -249,7 +249,7 @@ main:focus { outline: none; }
   font-size: 0.75rem; text-align: center; color: var(--green-soft); pointer-events: none; line-height: 1.2;
   background: #fff; padding: 4px 2px;
 }
-.clock__opt { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.clock__opt { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; }
 .clock__opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .clock__opt span {
   display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
@@ -372,10 +372,18 @@ main:focus { outline: none; }
 
 /* --- Leveä näyttö ----------------------------------------------------------------- */
 @media (min-width: 900px) {
-  .home__content { padding-left: 6vw; max-width: 44rem; }
-  .home__title { margin-top: 14vh; }
-  .home .btn--primary { width: auto; align-self: flex-start; padding: 0 36px; margin-top: 32px; }
-  .home__photo img { object-position: 50% 65%; }
+  /* Leveällä näytöllä kuvan taivas jää kapeaksi: teksti omalle paperipalstalleen. */
+  .home { display: grid; grid-template-columns: minmax(440px, 40%) 1fr; }
+  .home__photo { position: relative; inset: auto; grid-column: 2; grid-row: 1; min-height: 100svh; }
+  .home__photo img { object-position: 50% 60%; }
+  .home__content {
+    grid-column: 1; grid-row: 1; max-width: none;
+    justify-content: center; gap: 20px;
+    padding: 48px clamp(40px, 5vw, 88px);
+  }
+  .home__content .wordmark { position: absolute; top: 32px; }
+  .home__title { margin: 0; font-size: clamp(3rem, 4.6vw, 4.75rem); }
+  .home .btn--primary { width: auto; align-self: flex-start; padding: 0 36px; margin: 16px 0 0; }
 
   .advice {
     grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);

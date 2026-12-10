@@ -229,7 +229,8 @@ def _alternatives(shot, clubs, club, strategy, plays_like, window, layup, head) 
             add(Option(kind="layup", club=l_club, target_m=l_target, plays_like_m=l_pl,
                        note=f"Pelaa varman päälle: layup {l_target} metriin esteen eteen."))
         for c in shorter:
-            if shot.hazard is None:
+            # Lyhyempi suora vaihtoehto vain, jos se ylittää myös esteen 10 m varalla.
+            if shot.hazard is None or c.carry_m >= window[1] + HAZARD_CARRY_MARGIN_M:
                 add(direct_opt(c, f"Pehmeämpi: kantaa {c.carry_m} m, jää lyhyeksi ilman täyttä osumaa."))
         for c in longer[1:]:
             add(direct_opt(c, f"Reilusti pidempi: kantaa {c.carry_m} m."))

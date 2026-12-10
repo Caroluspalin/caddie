@@ -222,3 +222,9 @@ def test_round_half_away_from_zero():
 def test_deterministic():
     for s in random_shots(50, seed=5):
         assert engine.advise(s, BAG) == engine.advise(s.model_copy(), BAG)
+
+
+def test_shorter_alternative_offered_when_it_also_clears_hazard():
+    a = advise(distance_m=120, hazard={"front_m": 30, "back_m": 60})
+    assert a.club.id == "8i"
+    assert "9i" in {o.club.id for o in a.alternatives}

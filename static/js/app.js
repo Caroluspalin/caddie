@@ -61,7 +61,7 @@ const form = $("#shot-form");
 
 function buildClock() {
   const clock = $("#clock");
-  const size = 216, r = 84;
+  const size = 244, r = 94;
   for (let n = 1; n <= 12; n++) {
     const a = (n * 30 * Math.PI) / 180;
     const input = h("input", { type: "radio", name: "wind_clock", value: String(n), "aria-label": `Kello ${n}: ${CLOCK_TEXT[n]}`, checked: n === 12 });

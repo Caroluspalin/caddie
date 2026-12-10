@@ -37,7 +37,8 @@ def count_sentences(text: str) -> int:
 
 def rules_text(shot: ShotInput, a: Advice) -> str:
     s: list[str] = []
-    adj = ", ".join(ADJ_PHRASE[x.label].format(abs(x.meters)) for x in a.adjustments)
+    phrases = [ADJ_PHRASE[x.label].format(abs(x.meters)) for x in a.adjustments]
+    adj = " ja ".join([", ".join(phrases[:-1]), phrases[-1]]) if len(phrases) > 1 else "".join(phrases)
     if a.strategy == "layup":
         front = round_m(shot.hazard.front_m) if shot.hazard else a.target_m
         s.append(f"Esteen ylitys ei onnistu 10 metrin varalla, joten pelaa layup {a.target_m} metriin, "
