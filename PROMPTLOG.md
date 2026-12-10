@@ -110,7 +110,6 @@ Luo uusi projekti kansioon ~/Repos/caddie, alusta siihen git ja tee työ siellä
   - bägissä valmis oletussetti
   - sovellusta ajetaan paikallisesti ja lähiverkossa
 - Claude ehdotti suunnitelman, jossa oli arkkitehtuuri, API, laskentatarkennukset ja työjärjestys. Kehote: `hyväksyn`
-- Kesken työn: `ja pushaa vaan githubiin sit jokanen commit`. Tämä kumosi briefin kiellon pushata ilman lupaa. Claude ei saanut tunnuksia luettua, joten etärepon yhdistäminen tehtiin käsin.
 
 ### Tulos
 
@@ -133,7 +132,7 @@ Claude raportoi työn valmiiksi ja tarkistetuksi, mutta myöhempi käsin testaus
 
 ### Kehotteet #4–#5
 
-- `[kuvakaappaus] nyt on lisätty unsplashi ja openai api` (avaimet lisättiin itse `.env`-tiedostoon)
+- `[kuvakaappaus] nyt on lisätty unsplash ja openai api` (avaimet lisättiin itse `.env`-tiedostoon)
 - Claude huomasi ristiriidan: briefin mukaan tekoäly toimii Claude API:lla, mutta `.env`-tiedostossa oli OpenAI-avain. Se kysyi, mitä tehdään. Valinta: **Vaihdetaan OpenAI:hin**. Tuoteomistaja päätti tämän, koska käytössä oli OpenAI-avain.
 - `hyväksyn` (paikalliset varakuvat, Unsplash-sovelluksen nimi kuvaajien linkeissä, OpenAI:n kustannukset)
 
@@ -146,11 +145,6 @@ Claude raportoi työn valmiiksi ja tarkistetuksi, mutta myöhempi käsin testaus
   - ohjetta tarkennettiin
   - tarkistin hylkää englanninkieliset arvot
 - Claude oli luvannut käyttää paikallisia kuvia. Luettuaan Unsplashin API-ohjeen se korjasi suunnitelmaa: API:n kautta haetut kuvat näytetään hotlinkattuina Unsplashin osoitteista, latauksesta ilmoitetaan Unsplashille ja paikalliset kuvat jäävät varalle.
-
-### Kehote #6
-
-- `[kuvakaappaus] miks safarissa tulee about blank mut toimii kyl niiku vscode`
-- Claude antoi ensin väärän diagnoosin: se luuli, ettei palvelin ollut käynnissä. Myöhemmin se korjasi väitteensä itse: haku erotteli isot ja pienet kirjaimet, eikä siksi löytänyt käynnissä olevaa prosessia. Todellinen syy oli, että Safari avautui VS Codesta ilman osoitetta.
 
 ---
 
