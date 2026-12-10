@@ -7,7 +7,7 @@ from app.main import create_app
 
 
 class FakeLLM:
-    """Korvaa oikean Claude-asiakkaan testeissä. Palauttaa ennalta annetut vastaukset."""
+    """Korvaa oikean LLM-asiakkaan (OpenAI) testeissä. Palauttaa ennalta annetut vastaukset."""
 
     def __init__(self, json_reply=None, text_reply=None, raise_error=False):
         self.json_reply = json_reply
@@ -31,7 +31,7 @@ class FakeLLM:
 @pytest.fixture(autouse=True)
 def _no_real_api(monkeypatch):
     # Testit eivät koskaan kutsu oikeaa API:a.
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
 
 
 @pytest.fixture

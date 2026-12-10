@@ -9,7 +9,7 @@ viiden lyönnin jälkeen Caddie ehdottaa mailalle uutta matkaa.
 
 ```bash
 uv sync
-cp .env.example .env          # valinnainen: lisää ANTHROPIC_API_KEY
+cp .env.example .env          # valinnainen: lisää OPENAI_API_KEY
 uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
 ```
 
@@ -20,8 +20,8 @@ tai localhostin, joten lähiverkon IP-osoitteessa mikrofoninappi voi jäädä pi
 ## Tekoälyn rooli
 
 LLM ei koskaan laske mailaa tai matkoja. Laskenta on deterministinen ja dokumentoitu
-nyrkkisääntöinä tiedostossa `app/engine.py`. Claude (`claude-haiku-5-5`, vaihdettavissa
-`.env`-tiedostossa) tekee vain kaksi asiaa:
+nyrkkisääntöinä tiedostossa `app/engine.py`. OpenAI-malli (`gpt-5.4-mini`, vaihdettavissa
+`.env`-tiedostossa `CADDIE_MODEL`-muuttujalla) tekee vain kaksi asiaa:
 
 1. **Jäsentää vapaan tekstin** structured outputilla. JSON validoidaan Pydantic-skeemaa vasten,
    ja virheellinen tai rajojen ulkopuolinen vastaus johtaa sääntöpohjaiseen jäsentimeen.
@@ -34,7 +34,7 @@ Ilman API-avainta kaikki toimii sääntöpohjaisesti.
 
 ```bash
 uv run pytest                                # hyväksymiskriteerit, ei oikeita API-kutsuja
-uv run python scripts/eval_parser.py         # jäsentimen eval-taulukko (Claude, jos avain on)
+uv run python scripts/eval_parser.py         # jäsentimen eval-taulukko (OpenAI, jos avain on)
 uv run python qa/scenarios.py URL            # 6 realistista skenaariota käsin laskettuja arvoja vasten
 uv run playwright install chromium
 uv run python qa/screenshots.py URL          # kuvakaappaukset 390 px ja 1440 px

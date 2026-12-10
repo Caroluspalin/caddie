@@ -1,7 +1,7 @@
-"""Ajaa jäsentimen eval-taulukon (tests/parser_eval.json) sääntöjä ja oikeaa Claude API:a vasten.
+"""Ajaa jäsentimen eval-taulukon (tests/parser_eval.json) sääntöjä ja oikeaa OpenAI API:a vasten.
 
 Käyttö:  uv run python scripts/eval_parser.py
-Kutsuu oikeaa API:a vain, jos .env-tiedostossa on ANTHROPIC_API_KEY. Pytest ei aja tätä.
+Kutsuu oikeaa API:a vain, jos .env-tiedostossa on OPENAI_API_KEY. Pytest ei aja tätä.
 """
 
 import json
@@ -33,9 +33,9 @@ def main() -> None:
     llm = get_llm()
     runners = {"säännöt": lambda t: ShotInput(**parse_rules(t)[0])}
     if llm:
-        runners["claude"] = lambda t: parse_with_llm(t, llm)[0]
+        runners["openai"] = lambda t: parse_with_llm(t, llm)[0]
     else:
-        print("ANTHROPIC_API_KEY puuttuu: ajetaan vain säännöt.\n")
+        print("OPENAI_API_KEY puuttuu: ajetaan vain säännöt.\n")
     for name, run in runners.items():
         ok = 0
         for c in cases:

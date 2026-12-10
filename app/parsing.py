@@ -1,7 +1,7 @@
 """Vapaan tekstin jäsennys: "150 metriä, kova vastatuuli vähän oikealta, alamäkeen" → ShotInput.
 
 Kaksi polkua:
-  1. Claude (structured output). JSON validoidaan Pydantic-skeemaa vasten.
+  1. OpenAI (structured output). JSON validoidaan Pydantic-skeemaa vasten.
   2. Sääntöpohjainen suomen jäsennin. Toimii aina, myös ilman API-avainta, ja on
      varapolku, jos LLM epäonnistuu tai palauttaa virheellistä dataa.
 

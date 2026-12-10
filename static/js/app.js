@@ -221,7 +221,7 @@ function render({ input, advice: a, explanation }) {
   drawMap($("#map"), $("#map-desc"), input, a);
 
   $("#r-explain").textContent = explanation.text;
-  $("#r-explain-src").textContent = explanation.source === "llm" ? "Caddien selitys (Claude, tarkistettu)" : "Caddien selitys";
+  $("#r-explain-src").textContent = explanation.source === "llm" ? "Caddien selitys (tekoäly, tarkistettu)" : "Caddien selitys";
 
   $("#r-notes").replaceChildren(...a.notes.map((n) => h("li", {}, n)));
 
@@ -279,7 +279,7 @@ async function parseText(text) {
       const target = key === "lie" ? form.elements.lie[0] : $("#" + FIELD_OF[key]);
       target?.closest(".field")?.classList.add("is-recognized");
     }
-    status.textContent = `Tulkinta valmis${res.source === "llm" ? " (Claude)" : ""}. Tarkista tiedot alta ja korjaa tarvittaessa.`;
+    status.textContent = `Tulkinta valmis${res.source === "llm" ? " (tekoäly)" : ""}. Tarkista tiedot alta ja korjaa tarvittaessa.`;
     await calculate();
   } catch (err) {
     status.textContent = err.message;

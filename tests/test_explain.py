@@ -54,6 +54,7 @@ def test_llm_text_accepted_when_consistent(advice):
         "Ota 3-puu. Se riittää.",
         "",
         "Yksi. Kaksi. Kolme. Neljä. Viisi lausetta on liikaa.",
+        "Lyö suoraan centeriin. Riski on low.",  # englantia raakadatasta
     ],
 )
 def test_llm_text_rejected_falls_back(advice, bad):
@@ -65,3 +66,9 @@ def test_llm_text_rejected_falls_back(advice, bad):
 def test_llm_error_falls_back(advice):
     shot, a = advice
     assert explain.explain(shot, a, llm=FakeLLM(raise_error=True)).source == "rules"
+
+
+def test_finnish_words_like_riski_and_tee_are_allowed(advice):
+    shot, a = advice
+    text = f"Riski on keskitaso, joten tee rauhallinen svingi. {a.club.label} kantaa {a.club.carry_m} m."
+    assert explain.is_consistent(text, shot, a)

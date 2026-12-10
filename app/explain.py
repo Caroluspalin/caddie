@@ -72,6 +72,8 @@ def rules_text(shot: ShotInput, a: Advice) -> str:
 _CLUB_RE = re.compile(r"(\d+)\s*-?\s*(raut|raud|puu|puul|hybrid)\w*", re.I)
 _WEDGE_RE = re.compile(r"\b(pw|gw|sw|lw|aw)\b", re.I)
 _DRIVER_RE = re.compile(r"\b(driver\w*|draiveri\w*)", re.I)
+# Raakadatan englanninkieliset arvot eivät kuulu golfarille näytettävään tekstiin.
+_ENGLISH_RE = re.compile(r"\b(center\w*|fairway\w*|rough|bunker|low|medium|high|direct|wind_\w+)\b", re.I)
 _KIND = {"raut": "rauta", "raud": "rauta", "puu": "puu", "puul": "puu", "hybrid": "hybridi"}
 
 
@@ -100,6 +102,8 @@ def _allowed(shot: ShotInput, a: Advice):
 def is_consistent(text: str, shot: ShotInput, a: Advice) -> bool:
     if not text or len(text) > MAX_CHARS or not 2 <= count_sentences(text) <= 3:
         return False
+    if _ENGLISH_RE.search(text):
+        return False
     numbers, labels, club_keys, driver_ok = _allowed(shot, a)
     rest = text
     for m in _CLUB_RE.finditer(text):
@@ -119,27 +123,44 @@ def is_consistent(text: str, shot: ShotInput, a: Advice) -> bool:
 
 # --- LLM-selitys -------------------------------------------------------------------------
 
-SYSTEM = """Olet golfcaddie. Selitä valmis lyöntineuvo golfarille suomeksi 2–3 lyhyellä lauseella.
-Älä laske mitään itse. Käytä vain annetussa JSONissa olevia lukuja ja mailoja, äläkä mainitse
-muita mailoja tai lukuja. Ei markdownia, ei luetteloita, ei tervehdyksiä. Sävy: rauhallinen ja varma."""
+SYSTEM = """Olet golfcaddie. Kirjoita golfarille valmiista lyöntineuvosta selitys suomeksi.
+
+Muoto: 2–3 lyhyttä lausetta, yhtenäistä tekstiä. Ei markdownia, luetteloita eikä tervehdyksiä.
+1. lause: miksi pelimatka eroaa kohteen matkasta (mainitse säädöt metreinä). Jos säätöjä ei ole, sano lyhyesti, että olosuhteet eivät muuta matkaa.
+2. lause: valittu maila ja miksi se sopii (esteen marginaali tai layup, jos ne on annettu).
+3. lause (vapaaehtoinen): tähtäys tai riski.
+
+Säännöt:
+- Älä laske mitään itse. Käytä vain faktoissa annettuja lukuja ja mailan nimeä täsmälleen sellaisenaan.
+- Älä mainitse muita mailoja, kellonsuuntia tai lukuja.
+- Kirjoita kaikki suomeksi: ei englanninkielisiä sanoja (esim. center, fairway, low, risk)."""
+
+RISK_FI = {"low": "matala", "medium": "keskitaso", "high": "korkea"}
+LIE_FI = {"tee": "tiiltä", "fairway": "väylältä", "rough": "karheikosta", "bunker": "bunkkerista"}
 
 
 def _payload(shot: ShotInput, a: Advice) -> str:
-    data = {
-        "syöte": shot.model_dump(exclude_none=True),
-        "strategia": "suoraan" if a.strategy == "direct" else "layup",
+    wind = "tyyni" if not shot.wind_speed_ms else f"{shot.wind_speed_ms:g} m/s"
+    facts = {
+        "strategia": "suoraan kohteeseen" if a.strategy == "direct" else "layup esteen eteen",
+        "lyöntipaikka": LIE_FI[shot.lie],
+        "tuuli": wind,
         "maila": a.club.label,
         "mailan_kanto_m": a.club.carry_m,
-        "kohde_m": a.target_m,
+        "kohteen_matka_m": a.target_m,
         "pelimatka_m": a.plays_like_m,
-        "säädöt": [{"syy": x.label, "m": x.meters} for x in a.adjustments],
-        "tähtäys": {"suunta": a.aim.direction, "m": a.aim.meters},
-        "riski": a.risk,
-        "marginaali_esteeseen_m": a.hazard_margin_m,
-        "vajaa_lyönti": a.partial_swing,
-        "ei_yllä_kohteeseen": a.short_of_target,
+        "säädöt": [f"{x.label.lower()} {'+' if x.meters > 0 else '−'}{abs(x.meters)} m" for x in a.adjustments],
+        "tähtäys": "suoraan kohteeseen" if a.aim.direction == "center"
+                   else f"{a.aim.meters} m {SIDE[a.aim.direction]}",
+        "riski": RISK_FI[a.risk],
     }
-    return json.dumps(data, ensure_ascii=False)
+    if shot.hazard:
+        facts["este_m"] = f"{round_m(shot.hazard.front_m)}–{round_m(shot.hazard.back_m)}"
+    if a.hazard_margin_m is not None:
+        facts["marginaali_esteen_yli_m"] = a.hazard_margin_m
+    if a.notes:
+        facts["huomiot"] = a.notes
+    return "Faktat:\n" + json.dumps(facts, ensure_ascii=False, indent=1)
 
 
 def explain(shot: ShotInput, a: Advice, llm: LLM | None) -> Explanation:
