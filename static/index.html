@@ -20,8 +20,8 @@
   <!-- 1. Aloitus -->
   <section class="view home" id="view-home" data-view="home" aria-labelledby="home-title">
     <picture class="home__photo">
-      <source media="(min-width: 900px)" srcset="/assets/img/hero-fairway-1600.jpg">
-      <img src="/assets/img/hero-fairway-800.jpg" alt="Tyhjä väylä illan valossa, mäntyjä molemmin puolin." width="800" height="1200" fetchpriority="high">
+      <source media="(min-width: 900px)" srcset="{{hero.src_large}}">
+      <img src="{{hero.src}}" data-fallback="{{hero.fallback}}" alt="{{hero.alt}}" width="800" height="1200" fetchpriority="high">
     </picture>
     <div class="home__content">
       <p class="wordmark">Caddie</p>
@@ -29,7 +29,7 @@
       <p class="home__lede">Kerro matka, tuuli ja mäki. Caddie laskee pelimatkan ja valitsee mailan omista matkoistasi.</p>
       <a class="btn btn--primary btn--block" href="#/neuvo">Kysy caddielta</a>
     </div>
-    <p class="credit credit--on-photo">Kuva: <a href="https://unsplash.com/@bgwendler?utm_source=caddie&amp;utm_medium=referral">Bryce Wendler</a> / <a href="https://unsplash.com/?utm_source=caddie&amp;utm_medium=referral">Unsplash</a></p>
+    <p class="credit credit--on-photo">Kuva: <a href="{{hero.profile}}">{{hero.photographer}}</a> / <a href="{{hero.unsplash}}">Unsplash</a></p>
   </section>
 
   <div class="app" id="app" hidden>
@@ -206,15 +206,15 @@
         </div>
 
         <figure class="band">
-          <img src="/assets/img/links-green-1400.jpg" alt="Viheriö ja lippu meren rannalla aamun valossa." loading="lazy" width="1400" height="933">
-          <figcaption class="credit">Kuva: <a href="https://unsplash.com/@cristina_glebova?utm_source=caddie&amp;utm_medium=referral">Cristina Glebova</a> / <a href="https://unsplash.com/?utm_source=caddie&amp;utm_medium=referral">Unsplash</a></figcaption>
+          <img src="{{band.src}}" data-fallback="{{band.fallback}}" alt="{{band.alt}}" loading="lazy" width="1400" height="933">
+          <figcaption class="credit">Kuva: <a href="{{band.profile}}">{{band.photographer}}</a> / <a href="{{band.unsplash}}">Unsplash</a></figcaption>
         </figure>
       </section>
 
       <!-- 3. Bägi ja oppiminen -->
       <section class="view bag" id="view-bag" data-view="bag" aria-labelledby="bag-title" hidden>
         <header class="bag__header">
-          <img class="bag__photo" src="/assets/img/flag-green-1000.jpg" alt="Viheriö ja punainen lippu, edessä korkeaa heinää." loading="lazy" width="1000" height="1500">
+          <img class="bag__photo" src="{{bag.src}}" data-fallback="{{bag.fallback}}" alt="{{bag.alt}}" loading="lazy" width="1000" height="1500">
           <div class="bag__intro">
             <h1 id="bag-title" class="h1">Bägi</h1>
             <p>Matkat ovat täyden lyönnin kantoja tyynellä. Merkitse lyönnin jälkeen, jäikö se lyhyeksi vai menikö pitkäksi. Kun mailalla on viisi lyöntiä, Caddie ehdottaa uutta matkaa. Sinä päätät, hyväksytkö sen.</p>
@@ -228,7 +228,7 @@
 
         <ul class="clubs" id="clubs" aria-label="Mailat ja kantomatkat"></ul>
         <p class="bag__status" id="bag-status" role="status"></p>
-        <p class="credit credit--plain">Kuva: <a href="https://unsplash.com/@webpixum?utm_source=caddie&amp;utm_medium=referral">Brandon Williams</a> / <a href="https://unsplash.com/?utm_source=caddie&amp;utm_medium=referral">Unsplash</a></p>
+        <p class="credit credit--plain">Kuva: <a href="{{bag.profile}}">{{bag.photographer}}</a> / <a href="{{bag.unsplash}}">Unsplash</a></p>
       </section>
     </main>
   </div>

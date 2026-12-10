@@ -5,14 +5,17 @@ Käynnistys: uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port 
 
 from __future__ import annotations
 
+import html
+import json
 import logging
 import os
+import re
 from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import engine, explain, parsing
@@ -35,8 +38,42 @@ ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("caddie")
 _UNSET = object()
 
+# Kuvat: Unsplash API -ohjeen mukaan hotlinkattuina (assets/photos.json, ks. scripts/fetch_photos.py).
+# Jos tiedostoa ei ole, käytetään paikallisia kuvia ja käsin kirjattuja tekijätietoja.
+_UTM = "?utm_source=caddie&utm_medium=referral"
+FALLBACK_PHOTOS = {
+    "hero": {"src": "/assets/img/hero-fairway-800.jpg", "src_large": "/assets/img/hero-fairway-1600.jpg",
+             "fallback": "/assets/img/hero-fairway-800.jpg", "alt": "Tyhjä väylä illan valossa, mäntyjä molemmin puolin.",
+             "photographer": "Bryce Wendler", "profile": "https://unsplash.com/@bgwendler" + _UTM},
+    "band": {"src": "/assets/img/links-green-1400.jpg", "src_large": "/assets/img/links-green-1400.jpg",
+             "fallback": "/assets/img/links-green-1400.jpg", "alt": "Viheriö ja lippu meren rannalla aamun valossa.",
+             "photographer": "Cristina Glebova", "profile": "https://unsplash.com/@cristina_glebova" + _UTM},
+    "bag": {"src": "/assets/img/flag-green-1000.jpg", "src_large": "/assets/img/flag-green-1000.jpg",
+            "fallback": "/assets/img/flag-green-1000.jpg", "alt": "Viheriö ja punainen lippu, edessä korkeaa heinää.",
+            "photographer": "Brandon Williams", "profile": "https://unsplash.com/@webpixum" + _UTM},
+}
+for _p in FALLBACK_PHOTOS.values():
+    _p["unsplash"] = "https://unsplash.com/" + _UTM
 
-def create_app(db_path: str | None = None, llm=_UNSET) -> FastAPI:
+
+def render_index(photos_path: Path) -> str:
+    photos = {k: dict(v) for k, v in FALLBACK_PHOTOS.items()}
+    try:
+        loaded = json.loads(photos_path.read_text(encoding="utf-8"))
+        for slot in photos:
+            photos[slot].update({k: str(v) for k, v in loaded.get(slot, {}).items()})
+    except (OSError, ValueError):
+        log.info("photos.json puuttuu tai on virheellinen, käytetään paikallisia kuvia")
+    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
+
+    def token(m: re.Match) -> str:
+        slot, field = m.group(1), m.group(2)
+        return html.escape(photos[slot][field], quote=True)
+
+    return re.sub(r"\{\{(hero|band|bag)\.(\w+)\}\}", token, page)
+
+
+def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None = None) -> FastAPI:
     if llm is _UNSET:
         load_dotenv(ROOT / ".env")
         logging.basicConfig(level=logging.INFO)
@@ -137,9 +174,11 @@ def create_app(db_path: str | None = None, llm=_UNSET) -> FastAPI:
     def manifest():
         return FileResponse(ROOT / "static" / "manifest.webmanifest", media_type="application/manifest+json")
 
+    photos_file = Path(photos_path) if photos_path else ROOT / "assets" / "photos.json"
+
     @app.get("/", include_in_schema=False)
     def index():
-        return FileResponse(ROOT / "static" / "index.html")
+        return HTMLResponse(render_index(photos_file))
 
     return app
 

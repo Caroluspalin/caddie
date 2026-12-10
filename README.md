@@ -30,6 +30,13 @@ nyrkkisääntöinä tiedostossa `app/engine.py`. OpenAI-malli (`gpt-5.4-mini`, v
 
 Ilman API-avainta kaikki toimii sääntöpohjaisesti.
 
+## Kuvat (Unsplash)
+
+Kuvat näytetään Unsplash API -ohjeen mukaisesti hotlinkattuina, ja kuvaaja mainitaan linkkeineen.
+Kun haluat päivittää ne, lisää `.env`-tiedostoon `UNSPLASH_ACCESS_KEY` ja `UNSPLASH_APP_NAME`
+ja aja `uv run python scripts/fetch_photos.py`. Avain pysyy skriptissä eikä koskaan päädy
+selaimeen. Jos verkkoa ei ole, sivu vaihtaa paikallisiin varakuviin (`assets/img/`).
+
 ## Testit ja laaduntarkistus
 
 ```bash
@@ -51,5 +58,6 @@ uv run python qa/screenshots.py URL          # kuvakaappaukset 390 px ja 1440 px
 | `app/store.py` | SQLite: bägi, lyönnit, oppiva bägi |
 | `app/main.py` | FastAPI-reitit, virheviestit, CSRF-suoja |
 | `static/` | Frontend ilman build-vaihetta |
-| `assets/` | Kuvat (Unsplash), fontit ja ikonit, ks. `assets/CREDITS.md` |
+| `assets/` | Kuvien tiedot (`photos.json`), varakuvat, fontit ja ikonit, ks. `assets/CREDITS.md` |
+| `scripts/fetch_photos.py` | Kuvien haku Unsplash API:lla |
 | `tests/parser_eval.json` | Jäsentimen 10 lauseen eval-taulukko |

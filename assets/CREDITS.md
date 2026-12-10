@@ -1,7 +1,10 @@
 # Kuvat ja fontit
 
-Kuvat ovat Unsplashista ([Unsplash License](https://unsplash.com/license)). Tekijät mainitaan
-myös sovelluksessa jokaisen kuvan yhteydessä Unsplashin ohjeen mukaisesti.
+Kuvat ovat Unsplashista ([Unsplash License](https://unsplash.com/license)). Sovellus näyttää ne
+Unsplash API -ohjeen mukaisesti hotlinkattuina: `scripts/fetch_photos.py` hakee osoitteet ja
+tekijätiedot API:sta, ilmoittaa käytön (`download_location`) ja kirjoittaa ne tiedostoon
+`assets/photos.json`. Palvelin kirjoittaa ne sivulle, ja tekijä mainitaan jokaisen kuvan
+yhteydessä linkkeineen. Alla olevat paikalliset tiedostot ovat varakuvia, jos verkkoa ei ole.
 
 | Tiedosto | Kuvaaja | Kuva |
 |---|---|---|

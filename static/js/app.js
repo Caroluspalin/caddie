@@ -413,7 +413,21 @@ async function refreshBadge() {
 /* Käynnistys                                                                           */
 /* ------------------------------------------------------------------------------------ */
 
+/** Hotlinkatut Unsplash-kuvat: jos verkkoa ei ole, vaihdetaan paikalliseen varakuvaan. */
+function setupPhotoFallbacks() {
+  for (const img of $$("img[data-fallback]")) {
+    const useFallback = () => {
+      if (img.src.endsWith(img.dataset.fallback)) return;
+      img.closest("picture")?.querySelectorAll("source").forEach((s) => s.remove());
+      img.src = img.dataset.fallback;
+    };
+    img.addEventListener("error", useFallback, { once: true });
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute("loading") !== "lazy") useFallback();
+  }
+}
+
 function init() {
+  setupPhotoFallbacks();
   buildClock();
   wireSteppers(form);
   wireSteppers($("#clubs"));

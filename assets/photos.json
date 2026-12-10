@@ -1,0 +1,41 @@
+{
+  "hero": {
+    "id": "RI5g7U0kwpM",
+    "alt": "Tyhjä väylä illan valossa, mäntyjä molemmin puolin.",
+    "src": "https://images.unsplash.com/photo-1709525616662-8d9f9a995ceb?ixid=M3wxMTI1MDEzfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTIzMTUwfA&ixlib=rb-4.1.0&w=800&q=72&fm=jpg&fit=max",
+    "src_large": "https://images.unsplash.com/photo-1709525616662-8d9f9a995ceb?ixid=M3wxMTI1MDEzfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTIzMTUwfA&ixlib=rb-4.1.0&w=1600&q=72&fm=jpg&fit=max",
+    "fallback": "/assets/img/hero-fairway-800.jpg",
+    "width": 4000,
+    "height": 6000,
+    "photographer": "Bryce Wendler",
+    "profile": "https://unsplash.com/@bgwendler?utm_source=palin_demo_builder&utm_medium=referral",
+    "photo_page": "https://unsplash.com/photos/a-view-of-a-golf-course-from-the-green-RI5g7U0kwpM?utm_source=palin_demo_builder&utm_medium=referral",
+    "unsplash": "https://unsplash.com/?utm_source=palin_demo_builder&utm_medium=referral"
+  },
+  "band": {
+    "id": "JZRD8_oBq_s",
+    "alt": "Viheriö ja lippu meren rannalla aamun valossa.",
+    "src": "https://images.unsplash.com/photo-1646204221936-35451c74e3de?ixid=M3wxMTI1MDEzfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTIzMTUxfA&ixlib=rb-4.1.0&w=1400&q=72&fm=jpg&fit=max",
+    "src_large": "https://images.unsplash.com/photo-1646204221936-35451c74e3de?ixid=M3wxMTI1MDEzfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTIzMTUxfA&ixlib=rb-4.1.0&w=1400&q=72&fm=jpg&fit=max",
+    "fallback": "/assets/img/links-green-1400.jpg",
+    "width": 3444,
+    "height": 2297,
+    "photographer": "Cristina Glebova",
+    "profile": "https://unsplash.com/@cristina_glebova?utm_source=palin_demo_builder&utm_medium=referral",
+    "photo_page": "https://unsplash.com/photos/a-golf-course-with-a-view-of-the-ocean-JZRD8_oBq_s?utm_source=palin_demo_builder&utm_medium=referral",
+    "unsplash": "https://unsplash.com/?utm_source=palin_demo_builder&utm_medium=referral"
+  },
+  "bag": {
+    "id": "0KmACspzIFc",
+    "alt": "Viheriö ja punainen lippu, edessä korkeaa heinää.",
+    "src": "https://images.unsplash.com/photo-1634140255781-e900c47ecf1f?ixid=M3wxMTI1MDEzfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTIzMTUxfA&ixlib=rb-4.1.0&w=400&q=72&fm=jpg&fit=max",
+    "src_large": "https://images.unsplash.com/photo-1634140255781-e900c47ecf1f?ixid=M3wxMTI1MDEzfDB8MXxhbGx8fHx8fHx8fHwxNzk2OTIzMTUxfA&ixlib=rb-4.1.0&w=400&q=72&fm=jpg&fit=max",
+    "fallback": "/assets/img/flag-green-1000.jpg",
+    "width": 3840,
+    "height": 5760,
+    "photographer": "Brandon Williams",
+    "profile": "https://unsplash.com/@webpixum?utm_source=palin_demo_builder&utm_medium=referral",
+    "photo_page": "https://unsplash.com/photos/a-golf-course-with-a-green-and-a-red-flag-0KmACspzIFc?utm_source=palin_demo_builder&utm_medium=referral",
+    "unsplash": "https://unsplash.com/?utm_source=palin_demo_builder&utm_medium=referral"
+  }
+}

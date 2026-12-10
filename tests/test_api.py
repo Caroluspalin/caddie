@@ -102,3 +102,39 @@ def test_state_change_requires_custom_header(client):
     r = client.put("/api/bag/7i", json={"carry_m": 140}, headers={"X-Caddie": "0"})
     assert r.status_code == 403
     assert client.get("/api/bag").status_code == 200
+
+
+def test_index_renders_photo_tokens_from_photos_json(tmp_path):
+    import json
+
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    photos = tmp_path / "photos.json"
+    photos.write_text(json.dumps({"hero": {
+        "src": "https://images.unsplash.com/photo-x?ixid=a&w=800",
+        "photographer": 'Testi "<Kuvaaja>"',
+        "profile": "https://unsplash.com/@testi?utm_source=caddie&utm_medium=referral",
+    }}), encoding="utf-8")
+    app = create_app(db_path=str(tmp_path / "t.db"), llm=None, photos_path=str(photos))
+    text = TestClient(app).get("/").text
+    assert "{{" not in text
+    assert 'src="https://images.unsplash.com/photo-x?ixid=a&amp;w=800"' in text
+    assert "Testi &quot;&lt;Kuvaaja&gt;&quot;" in text  # escapattu, ei HTML-injektiota
+    assert 'data-fallback="/assets/img/hero-fairway-800.jpg"' in text
+    assert "Cristina Glebova" in text  # puuttuvat paikat paikallisista tiedoista
+
+
+def test_index_falls_back_without_photos_json(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    bad = tmp_path / "photos.json"
+    bad.write_text("{rikki", encoding="utf-8")
+    app = create_app(db_path=str(tmp_path / "t.db"), llm=None, photos_path=str(bad))
+    text = TestClient(app).get("/").text
+    assert "{{" not in text
+    assert 'src="/assets/img/hero-fairway-800.jpg"' in text
+    assert "Bryce Wendler" in text
