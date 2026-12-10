@@ -28,7 +28,7 @@ LIMITS = {
     "wind_speed_ms": (0, 25),
     "wind_clock": (1, 12),
     "elevation_m": (-60, 60),
-    "hazard_m": (5, 340),
+    "hazard_m": (20, 340),
     "layup_pref_m": (30, 200),
     "carry_m": (20, 330),
 }

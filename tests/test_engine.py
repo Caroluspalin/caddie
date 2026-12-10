@@ -41,7 +41,7 @@ def random_shots(n=400, seed=7, with_hazard=None):
 # --- Tyynellä valitaan lyhyin maila, joka kantaa vähintään matkan −3 m ---------------
 
 
-@pytest.mark.parametrize("distance", range(60, 211, 1))
+@pytest.mark.parametrize("distance", range(60, 194))  # 3-puu 190 m on pisin väylältä
 def test_calm_picks_shortest_club_reaching_distance_minus_3(distance):
     a = advise(distance_m=distance, lie="fairway")
     eligible = sorted((c for c in BAG if c.id != "D"), key=lambda c: c.carry_m)
