@@ -9,13 +9,14 @@ CADDIE_DOCS=1 (avaa /api/docs).
 from __future__ import annotations
 
 import html
+import ipaddress
 import json
 import logging
 import os
 import re
 import threading
 import time
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -75,25 +76,53 @@ def render_index(photos_path: Path) -> str:
 
 
 class RateLimiter:
-    """Liukuva ikkuna: enintään `limit` pyyntöä minuutissa per IP. Muistissa, yksi prosessi."""
+    """Liukuva ikkuna: enintään `limit` pyyntöä per `window_s` per asiakas. Muistissa, yksi prosessi.
 
-    def __init__(self, limit: int, window_s: float = 60.0):
-        self.limit, self.window = limit, window_s
-        self.hits: dict[str, deque] = defaultdict(deque)
+    Muisti on rajattu: seurattavia asiakkaita on enintään `max_keys`. Kun raja täyttyy,
+    vanhentuneet aikaleimat karsitaan kaikista jonoista ja tyhjät poistetaan; jos tilaa ei
+    silti ole, vanhimpana nähty asiakas pudotetaan. IPv6-osoitteet ryhmitellään /64-verkoittain,
+    koska yhdellä liittymällä on käytössään koko /64 eikä osoitetta vaihtamalla saa lisäkiintiötä.
+    """
+
+    def __init__(self, limit: int, window_s: float = 60.0, max_keys: int = 10_000):
+        self.limit, self.window, self.max_keys = limit, window_s, max_keys
+        self.hits: OrderedDict[str, deque] = OrderedDict()
         self.lock = threading.Lock()
 
-    def allow(self, key: str) -> bool:
-        now = time.monotonic()
+    @staticmethod
+    def key(host: str) -> str:
+        try:
+            ip = ipaddress.ip_address(host)
+        except ValueError:
+            return host
+        if ip.version == 6:
+            if ip.ipv4_mapped:
+                return str(ip.ipv4_mapped)
+            return str(ipaddress.ip_network(f"{ip}/64", strict=False))
+        return str(ip)
+
+    def _prune(self, q: deque, now: float) -> None:
+        while q and now - q[0] > self.window:
+            q.popleft()
+
+    def allow(self, host: str) -> bool:
+        k, now = self.key(host), time.monotonic()
         with self.lock:
-            q = self.hits[key]
-            while q and now - q[0] > self.window:
-                q.popleft()
+            q = self.hits.get(k)
+            if q is None:
+                if len(self.hits) >= self.max_keys:
+                    for key in list(self.hits):
+                        self._prune(self.hits[key], now)
+                        if not self.hits[key]:
+                            del self.hits[key]
+                    while len(self.hits) >= self.max_keys:
+                        self.hits.popitem(last=False)
+                q = self.hits[k] = deque()
+            self.hits.move_to_end(k)
+            self._prune(q, now)
             if len(q) >= self.limit:
                 return False
             q.append(now)
-            if len(self.hits) > 10_000:  # ettei muisti kasva rajatta
-                for k in [k for k, v in self.hits.items() if not v]:
-                    del self.hits[k]
             return True
 
 

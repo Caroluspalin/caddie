@@ -208,3 +208,29 @@ def test_api_docs_off_by_default(make_client, monkeypatch):
     assert make_client().get("/api/docs").status_code == 404
     monkeypatch.setenv("CADDIE_DOCS", "1")
     assert make_client().get("/api/docs").status_code == 200
+
+
+def test_rate_limiter_memory_is_bounded(monkeypatch):
+    # Turvakatselmointi: siivous poisti vain jo tyhjät jonot, joten vanhat IP:t jäivät muistiin.
+    from app import main
+
+    now = [1000.0]
+    monkeypatch.setattr(main.time, "monotonic", lambda: now[0])
+    rl = main.RateLimiter(limit=5, window_s=60, max_keys=100)
+    for i in range(1000):
+        rl.allow(f"10.0.{i // 256}.{i % 256}")
+        now[0] += 0.001
+    assert len(rl.hits) <= 100
+    now[0] += 61  # kaikki vanhenevat
+    rl.allow("10.9.9.9")
+    rl.allow("10.9.9.10")
+    assert len(rl.hits) <= 100
+
+
+def test_rate_limiter_groups_ipv6_by_prefix():
+    from app import main
+
+    rl = main.RateLimiter(limit=2)
+    assert rl.allow("2001:db8:1:2::1") and rl.allow("2001:db8:1:2::ffff")
+    assert not rl.allow("2001:db8:1:2:aaaa::3")  # sama /64-verkko
+    assert rl.allow("2001:db8:1:3::1")
