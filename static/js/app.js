@@ -29,6 +29,7 @@ const RISK_TEXT = { low: "Matala", medium: "Keskitaso", high: "Korkea" };
 const RESULT_TEXT = { short: "lyhyt", good: "hyvä", long: "pitkä" };
 
 const state = { advice: null, input: null, requestId: 0 };
+const llmReady = api("/api/health").then((h) => !!h.llm).catch(() => false);
 
 /* ------------------------------------------------------------------------------------ */
 /* Reititys                                                                             */
@@ -167,16 +168,25 @@ function showErrors(err) {
 /* Laskenta ja tulos                                                                    */
 /* ------------------------------------------------------------------------------------ */
 
+/** Vanha tulos himmennetään heti, kun uusi laskenta tai tulkinta alkaa: väärällä mailalla ei lyödä. */
+function markStale() {
+  $("#result").setAttribute("aria-busy", "true");
+  $("#result-card").classList.add("is-stale");
+}
+
 async function calculate() {
   syncDescriptions();
   const body = readForm();
   const id = ++state.requestId;
-  $("#result").setAttribute("aria-busy", "true");
+  markStale();
+  performance.mark(`advice-start-${id}`);
   try {
     const data = await api("/api/advice", { method: "POST", body });
     if (id !== state.requestId) return; // uudempi pyyntö on jo matkalla
     clearErrors();
-    render(data);
+    render(data, id);
+    performance.measure("advice", `advice-start-${id}`);
+    loadExplanation(body, id, data.explanation);
   } catch (err) {
     if (id !== state.requestId) return;
     clearErrors();
@@ -184,7 +194,29 @@ async function calculate() {
     $("#result-card").hidden = true;
     state.advice = null;
   } finally {
-    if (id === state.requestId) $("#result").setAttribute("aria-busy", "false");
+    if (id === state.requestId) {
+      $("#result").setAttribute("aria-busy", "false");
+      $("#result-card").classList.remove("is-stale");
+    }
+  }
+}
+
+/** Selitys tulee erikseen (LLM voi kestää sekunteja). Maila näkyy jo ennen sitä. */
+async function loadExplanation(body, id, rules) {
+  const showRules = () => {
+    $("#r-explain").textContent = rules.text;
+    $("#r-explain-src").textContent = "Caddien selitys";
+  };
+  if (!(await llmReady)) return showRules();
+  $("#r-explain").textContent = "Caddie kirjoittaa selitystä…";
+  $("#r-explain-src").textContent = "";
+  try {
+    const e = await api("/api/explain", { method: "POST", body });
+    if (id !== state.requestId) return;
+    $("#r-explain").textContent = e.text;
+    $("#r-explain-src").textContent = e.source === "llm" ? "Caddien selitys (tekoäly, tarkistettu)" : "Caddien selitys";
+  } catch {
+    if (id === state.requestId) showRules();
   }
 }
 const calculateSoon = debounce(calculate, 280);
@@ -193,12 +225,13 @@ function signed(m) {
   return m > 0 ? `+${m} m` : `−${Math.abs(m)} m`;
 }
 
-function render({ input, advice: a, explanation }) {
+function render({ input, advice: a }, id) {
   const isNewClub = state.advice?.club.id !== a.club.id || state.advice?.strategy !== a.strategy;
   state.advice = a;
   state.input = input;
   const card = $("#result-card");
   card.hidden = false;
+  card.dataset.req = String(id);
   card.classList.toggle("is-new", isNewClub);
 
   $("#r-strategy").textContent = a.strategy === "layup" ? `Layup ${a.target_m} metriin` : a.short_of_target ? "Ei yllä kohteeseen" : "Suoraan kohteeseen";
@@ -219,9 +252,6 @@ function render({ input, advice: a, explanation }) {
   risk.dataset.risk = a.risk;
 
   drawMap($("#map"), $("#map-desc"), input, a);
-
-  $("#r-explain").textContent = explanation.text;
-  $("#r-explain-src").textContent = explanation.source === "llm" ? "Caddien selitys (tekoäly, tarkistettu)" : "Caddien selitys";
 
   $("#r-notes").replaceChildren(...a.notes.map((n) => h("li", {}, n)));
 
@@ -271,6 +301,7 @@ async function parseText(text) {
     return;
   }
   status.textContent = "Tulkitsen…";
+  markStale();
   try {
     const res = await api("/api/parse", { method: "POST", body: { text } });
     fillForm(res.input);
@@ -279,9 +310,13 @@ async function parseText(text) {
       const target = key === "lie" ? form.elements.lie[0] : $("#" + FIELD_OF[key]);
       target?.closest(".field")?.classList.add("is-recognized");
     }
-    status.textContent = `Tulkinta valmis${res.source === "llm" ? " (tekoäly)" : ""}. Tarkista tiedot alta ja korjaa tarvittaessa.`;
+    const check = Object.values(res.check || {});
+    status.textContent = `Tulkinta valmis${res.source === "llm" ? " (tekoäly)" : ""}. ` +
+      (check.length ? `Tarkista: ${check.join(", ")} – luku puuttui, käytetään 0.` : "Tarkista tiedot alta ja korjaa tarvittaessa.");
     await calculate();
   } catch (err) {
+    $("#result").setAttribute("aria-busy", "false");
+    $("#result-card").classList.remove("is-stale");
     status.textContent = err.message;
     status.classList.add("is-error");
   }

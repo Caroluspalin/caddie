@@ -279,6 +279,7 @@ main:focus { outline: none; }
 
 /* Tulos */
 .result { display: grid; gap: 20px; }
+.result.is-stale { opacity: .35; filter: grayscale(1); }
 .result__head { border-bottom: 2px solid var(--green); padding-bottom: 12px; }
 .result__strategy { margin: 0; font-weight: 600; font-size: 1.0625rem; }
 .result__club {

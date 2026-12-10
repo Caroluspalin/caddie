@@ -26,6 +26,7 @@ from .models import (
     CarryUpdate,
     Club,
     ClubStats,
+    Explanation,
     ParseRequest,
     ParseResponse,
     ShotFeedback,
@@ -113,8 +114,17 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
 
     @app.post("/api/advice", response_model=AdviceResponse)
     def advice(shot: ShotInput):
+        # Deterministinen ja nopea: ei koskaan odota LLM:ää. Sääntöteksti tulee heti mukana.
         a = engine.advise(shot, store.bag())
-        return AdviceResponse(input=shot, advice=a, explanation=explain.explain(shot, a, llm))
+        rules = Explanation(text=explain.rules_text(shot, a), source="rules")
+        return AdviceResponse(input=shot, advice=a, explanation=rules)
+
+    @app.post("/api/explain", response_model=Explanation)
+    def explain_shot(shot: ShotInput):
+        # Hidas polku (LLM, enintään aikakatkaisun verran). Neuvo lasketaan uudelleen samoilla
+        # syötteillä, joten selitys koskee täsmälleen samaa tulosta kuin /api/advice.
+        a = engine.advise(shot, store.bag())
+        return explain.explain(shot, a, llm)
 
     @app.post("/api/parse", response_model=ParseResponse)
     def parse(req: ParseRequest):

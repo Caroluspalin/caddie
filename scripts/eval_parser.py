@@ -31,17 +31,26 @@ def main() -> None:
     load_dotenv(ROOT / ".env")
     cases = json.loads((ROOT / "tests" / "parser_eval.json").read_text(encoding="utf-8"))["cases"]
     llm = get_llm()
-    runners = {"säännöt": lambda t: ShotInput(**parse_rules(t)[0])}
+    def rules(t):
+        f, _, check = parse_rules(t)
+        return ShotInput(**f), check
+
+    def openai(t):
+        shot, _, check = parse_with_llm(t, llm)
+        return shot, check
+
+    runners = {"säännöt": rules}
     if llm:
-        runners["openai"] = lambda t: parse_with_llm(t, llm)[0]
+        runners["openai"] = openai
     else:
         print("OPENAI_API_KEY puuttuu: ajetaan vain säännöt.\n")
     for name, run in runners.items():
         ok = 0
         for c in cases:
-            exp = {**DEFAULTS, **c["expected"]}
+            exp = {**DEFAULTS, **c["expected"], "check": sorted(c.get("check", []))}
             try:
-                got = fields(run(c["text"]))
+                shot, check = run(c["text"])
+                got = {**fields(shot), "check": sorted(check)}
             except Exception as exc:  # noqa: BLE001
                 got = {"virhe": type(exc).__name__}
             hit = got == exp

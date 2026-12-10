@@ -143,6 +143,9 @@ class ParseResponse(BaseModel):
     input: ShotInput
     source: Literal["llm", "rules"]
     recognized: list[str]  # kentät, jotka löytyivät tekstistä (muut ovat oletuksia)
+    # Kentät, jotka golfarin pitää tarkistaa: mainittiin ilman lukua (esim. "alamäkeen"),
+    # joten arvo on 0 tai tyhjä. Arvo on lyhyt nimi näytettäväksi, esim. {"elevation_m": "alamäki"}.
+    check: dict[str, str] = {}
 
 
 class ShotFeedback(BaseModel):

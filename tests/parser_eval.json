@@ -1,45 +1,156 @@
 {
-  "_ohje": "Jäsentimen eval-taulukko. Puuttuva kenttä = oletusarvo (tuuli 0, kello 12, korkeus 0, väylä, ei estettä, ei lempimatkaa). Sanalliset tuulet: heikko 2, kohtalainen 5, kova 8, myrsky 12 m/s. Mäki ilman lukua: loiva 3, tavallinen 5, jyrkkä 10 m. Viisto tuuli: 'vähän' = kellon 1/5/7/11, muuten 2/4/8/10.",
+  "_ohje": "Jäsentimen eval-taulukko. Puuttuva kenttä = oletusarvo (tuuli 0, kello 12, korkeus 0, väylä, ei estettä, ei lempimatkaa). Tekoäly ei keksi lukuja: jokaisen luvun on esiinnyttävä tekstissä numerona tai lukusanana. Jos lukua ei ole, kenttä on 0 ja se on 'check'-listassa (golfari tarkistaa). Sanalliset tuulet muuntaa koodi: heikko 2, kohtalainen 5, kova 8, myrsky 12 m/s. Viisto tuuli: 'vähän' = kellon 1/5/7/11, muuten 2/4/8/10.",
   "cases": [
     {
       "text": "150 metriä, kova vastatuuli vähän oikealta, alamäkeen",
-      "expected": {"distance_m": 150, "wind_speed_ms": 8, "wind_clock": 1, "elevation_m": -5}
+      "expected": {
+        "distance_m": 150,
+        "wind_speed_ms": 8,
+        "wind_clock": 1,
+        "elevation_m": 0
+      },
+      "check": [
+        "elevation_m"
+      ]
     },
     {
       "text": "135 m karheikosta, tyyntä",
-      "expected": {"distance_m": 135, "lie": "rough"}
+      "expected": {
+        "distance_m": 135,
+        "lie": "rough"
+      },
+      "check": []
     },
     {
       "text": "tiiltä 210, myötätuuli 4 m/s",
-      "expected": {"distance_m": 210, "wind_speed_ms": 4, "wind_clock": 6, "lie": "tee"}
+      "expected": {
+        "distance_m": 210,
+        "wind_speed_ms": 4,
+        "wind_clock": 6,
+        "lie": "tee"
+      },
+      "check": []
     },
     {
       "text": "bunkkerista 95 metriä ylämäkeen 6 metriä",
-      "expected": {"distance_m": 95, "lie": "bunker", "elevation_m": 6}
+      "expected": {
+        "distance_m": 95,
+        "lie": "bunker",
+        "elevation_m": 6
+      },
+      "check": []
     },
     {
       "text": "170 metriä, sivutuuli vasemmalta 5 m/s, vesieste 140–155",
-      "expected": {"distance_m": 170, "wind_speed_ms": 5, "wind_clock": 9, "hazard": {"front_m": 140, "back_m": 155}}
+      "expected": {
+        "distance_m": 170,
+        "wind_speed_ms": 5,
+        "wind_clock": 9,
+        "hazard": {
+          "front_m": 140,
+          "back_m": 155
+        }
+      },
+      "check": []
     },
     {
       "text": "120 väylältä, heikko vastatuuli, viheriö 4 m alempana",
-      "expected": {"distance_m": 120, "wind_speed_ms": 2, "wind_clock": 12, "elevation_m": -4}
+      "expected": {
+        "distance_m": 120,
+        "wind_speed_ms": 2,
+        "wind_clock": 12,
+        "elevation_m": -4
+      },
+      "check": []
     },
     {
       "text": "185 m, oja 150-160 metrissä, lempimatka 80",
-      "expected": {"distance_m": 185, "hazard": {"front_m": 150, "back_m": 160}, "layup_pref_m": 80}
+      "expected": {
+        "distance_m": 185,
+        "hazard": {
+          "front_m": 150,
+          "back_m": 160
+        },
+        "layup_pref_m": 80
+      },
+      "check": []
     },
     {
       "text": "kello 2 tuulta 6 m/s, 160 metriä",
-      "expected": {"distance_m": 160, "wind_speed_ms": 6, "wind_clock": 2}
+      "expected": {
+        "distance_m": 160,
+        "wind_speed_ms": 6,
+        "wind_clock": 2
+      },
+      "check": []
     },
     {
       "text": "140, kova myötätuuli vasemmalta, jyrkkä ylämäki",
-      "expected": {"distance_m": 140, "wind_speed_ms": 8, "wind_clock": 8, "elevation_m": 10}
+      "expected": {
+        "distance_m": 140,
+        "wind_speed_ms": 8,
+        "wind_clock": 8,
+        "elevation_m": 0
+      },
+      "check": [
+        "elevation_m"
+      ]
     },
     {
       "text": "karheikosta 110 m, kohtalainen tuuli oikealta",
-      "expected": {"distance_m": 110, "wind_speed_ms": 5, "wind_clock": 3, "lie": "rough"}
+      "expected": {
+        "distance_m": 110,
+        "wind_speed_ms": 5,
+        "wind_clock": 3,
+        "lie": "rough"
+      },
+      "check": []
+    },
+    {
+      "text": "170 metriä alamäkeen",
+      "expected": {
+        "distance_m": 170
+      },
+      "check": [
+        "elevation_m"
+      ]
+    },
+    {
+      "text": "satakuusikymmentä metriä, ylämäkeen kymmenen metriä",
+      "expected": {
+        "distance_m": 160,
+        "elevation_m": 10
+      },
+      "check": []
+    },
+    {
+      "text": "145 m vastatuuleen",
+      "expected": {
+        "distance_m": 145,
+        "wind_clock": 12
+      },
+      "check": [
+        "wind_speed_ms"
+      ]
+    },
+    {
+      "text": "180 metriä, vesieste edessä, kova myötätuuli",
+      "expected": {
+        "distance_m": 180,
+        "wind_speed_ms": 8,
+        "wind_clock": 6
+      },
+      "check": []
+    },
+    {
+      "text": "sataviisikymmentä, loiva alamäki, karheikosta",
+      "expected": {
+        "distance_m": 150,
+        "lie": "rough"
+      },
+      "check": [
+        "elevation_m"
+      ]
     }
   ]
 }
