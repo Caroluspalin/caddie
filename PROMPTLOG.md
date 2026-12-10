@@ -220,7 +220,31 @@ Korjauskehote antoi löydökset 1–11 toteuttavalle agentille. Sen tulos:
 | 5 Pyyntöraja | LLM-reiteillä on raja 30 pyyntöä / min / IP (429), ja oletushost on 127.0.0.1. |
 | 6–10 Pienet | "3-5 m/s" ei ole este. Tyhjästä bägistä tulee selkeä virhe. `/api/docs` on käytössä vain asetuksella `CADDIE_DOCS=1`. Docstringit on päivitetty. |
 
-Uudet testit ovat tiedostossa `tests/test_review.py` (31 kpl), ja katselmoinnin esimerkit ajetaan uudelleen skriptillä `qa/review_examples.py`.
+Uudet testit ovat tiedostossa `tests/test_review.py` (31 kpl), ja katselmoinnin esimerkit ajetaan uudelleen skriptillä `qa/review_examples.py`. Testit kirjoitettiin ennen korjauksia, ja 28 niistä kaatui ensin. Korjausten jälkeen testejä oli 266 ja kaikki menivät läpi. Jäsentimen eval antoi 15/15 sekä säännöillä että OpenAI:lla, ja skenaarioista 6/6 meni oikein.
+
+**Katselmoinnin esimerkit ennen ja jälkeen** (`qa/review_examples.py`):
+
+| Esimerkki | Ennen | Jälkeen |
+|---|---|---|
+| Selitykset 1a–1d (lukusanat, slangi, väärä suunta, layup) | kaikki hyväksyttiin | kaikki hylätään |
+| 10 m, korkeusero −60 | pelimatka −50 | validointivirhe |
+| `/api/shots` pelimatkalla 618 m | 422 | 201 |
+| 300 m, este 250–270 | layup 240 m 3-puulla (kantaa 190), riski matala | layup 193 m, riski kohtalainen |
+| LLM-jäsennys 4a–4d | ei tarkistusmerkkejä | oikea kenttä merkitty tarkistettavaksi |
+| 35 jäsennyspyyntöä samasta IP:stä | 35 × 200 | 30 × 200 ja 5 × 429 |
+| README:n oletushost | 0.0.0.0 | 127.0.0.1 |
+| "tuuli 3-5 m/s" | virhe (luettiin esteeksi) | ei estettä, tuuli 5 m/s |
+| Bägissä vain driver, lyönti väylältä | kaatuminen (IndexError) | selkeä virhe |
+| `/api/docs` | 200 | 404 |
+
+**Agentti korjasi oman väitteensä.** Edellisessä raportissaan se väitti, että tekoäly antoi väärän marginaalin (10 m, vaikka oikea olisi 32 m). Myöhemmin se totesi väitteen vääräksi: vastatuuli siirtää esteen takareunan pelimatkaksi 180 metriin, joten marginaali oli oikeasti 10 m. Tekoälyn raportteihinkaan ei siis voi luottaa tarkistamatta.
+
+**Mitä agentti ei tarkistanut** (sen oma lista):
+- Pyyntöraja on yhden prosessin muistissa. Se nollautuu uudelleenkäynnistyksessä, eikä se toimi useammalla workerilla eikä välityspalvelimen takana.
+- Slangilista ei ole kattava, ja lyhyt sääntö (esim. "kasi") voi osua oikeaan sanaan.
+- Selitysten hylkäysastetta oikealla OpenAI:lla ei mitattu. Tiukempi tarkistin voi pudottaa selityksiä sääntöteksteiksi aiempaa useammin.
+- Kun tekoälyn ja sääntöjäsentimen tulkinnat eroavat, arvoksi jää tekoälyn tulkinta ja ero merkitään tarkistettavaksi. Avoin päätös: pitäisikö sääntöjäsentimen voittaa?
+- Tarkistusmerkkejä ei katsottu selaimessa ristiriitatapauksessa.
 
 **Toinen kierros: automaattinen tietoturvakatselmointi löysi vian korjauksesta.** Pyyntörajan muisti saattoi kasvaa rajatta. Vanhoja pyyntöjä karsittiin vain, kun sama IP palasi, joten kerran käyneiden osoitteiden jonot eivät koskaan tyhjentyneet. Monesta osoitteesta tulevat pyynnöt olisivat voineet täyttää muistin. Korjaus (6a930d4):
 - Seurattavia osoitteita on enintään 10 000.
@@ -238,6 +262,7 @@ Testit kirjoitettiin ensin, ja ne kaatuivat ennen korjausta. Rajoitus jää voim
 **Arvio:**
 - Korjaus toi mukanaan uuden vian. Pyyntöraja lisättiin katselmoinnin perusteella, mutta sen ensimmäinen toteutus oli itse haavoittuva. Tämä on hyvä esimerkki siitä, miksi tekoälyn korjauksetkin pitää katselmoida.
 - Kaksi eri katselmointia (laatu- ja tietoturvakatselmointi) löysivät eri asioita.
+- Agentti merkitsi itse, mitä se jätti tarkistamatta. Ne ovat ihmisen päätettäviä tai testattavia asioita, eivät valmiita ratkaisuja.
 
 ---
 
