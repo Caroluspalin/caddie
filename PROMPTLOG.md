@@ -126,11 +126,27 @@ AA-kontrasti, näppäimistö, ruudunlukijalabelit), Unsplash-attribuutio.
 - **Tekoäly löysi samalla oman aiemman bugin:** "170 metriä alamäkeen" luki luvun 170 korkeuseroksi.
 - QA-skripti odottaa nyt uutta pyyntö-id:tä tekstin sijaan ja mittaa ajan klikkauksesta mailaan.
 - Uudet testit: `tests/test_speed.py`, laajennettu `tests/test_parser.py`.
-- Mitattu aika ennen / jälkeen: _7,2 s / täydennetään ajon jälkeen_
+**Mitattu aika** (ajat tiedostoissa `qa/before/timing.json` ja `qa/after/timing.json`):
 
-### Tulos, osa 2: UI
+| | Ennen | Jälkeen |
+|---|---|---|
+| Klikkauksesta uuteen mailaan | 3,9–5,0 s QA-skriptillä (käsin mitattu 7,2 s) | 1,5–2,3 s |
+| Laskennan alusta mailaan | odotti LLM-selitystä | 11–15 ms (tavoite alle 300 ms) |
 
-_Täydennetään, kun kierros on valmis: ennen- ja jälkeen-kuvat (qa/before/, qa/after/), mitä tekoäly teki hyvin, mitä piti korjata._
+Jäljelle jäävä 1,5–2 s on kokonaan OpenAI-jäsennystä. Sen ajan vanha tulos näkyy himmennettynä, joten sitä ei voi luulla uudeksi. Ennen-ajoissa vaihteluväli oli suuri: QA-skripti mittasi 3,9–5,0 s, mutta käsin mitattu aika oli 7,2 s, koska LLM-vastausten kesto vaihtelee.
+
+### Tulos, osa 2: UI (commit 5ff05d4)
+
+- Lyöntineuvo on yhdessä palstassa myös desktopilla (max 640 px).
+- Tulkinta näkyy yhtenä rivinä, ja puuttuvat luvut on merkitty "tarkista". Napautus avaa korjauslomakkeen.
+- Maila näkyy isona yhdellä rivillä 320, 390 ja 1440 px:n leveydellä, eikä sivu vieritä sivuttain.
+- Mobiilissa näkymä vierittyy vastaukseen.
+- Väyläpiirros on viivapiirros. Asteikko ja nimiöt ovat omissa sarakkeissaan, joten ne eivät enää mene päällekkäin.
+- Erittely, selitys ja vaihtoehdot ovat "Näytä miksi" -osion takana.
+- Bägi on ryhmitelty (puut, raudat, wedget), ja stepperit näkyvät vain muokkaustilassa. Valokuva on vain aloitussivulla.
+- Kuvat: `qa/before/` ja `qa/after/` (390 px ja 1440 px).
+
+**Kuvakaappauksista löytyi virheitä, jotka agentti korjasi itse:** tulkintarivillä näkyi teksti "null", ja "Korjaa"-linkki näkyi tyhjässä tilassa. Tällä kertaa agentin oma visuaalinen tarkistus toimi, koska QA-skripti oli korjattu kuvaamaan oikeaa tilaa.
 
 ### Kriittinen arvio
 
@@ -269,6 +285,5 @@ Testit kirjoitettiin ensin, ja ne kaatuivat ennen korjausta. Rajoitus jää voim
 ## Lisättävä myöhemmin
 
 - [ ] Aiemmat kehotteet (#1–#n) ja niiden virheet.
-- [ ] UI-kierroksen tulos, ennen- ja jälkeen-kuvat, mitattu aika jälkeen.
 - [ ] Korjauskehote sanasta sanaan katselmointikierrokseen (kopioi lähettämäsi versio).
 - [ ] Yhteenveto raporttiin: mitä tekoäly teki hyvin, missä ihminen oli välttämätön.
