@@ -1,6 +1,9 @@
 """FastAPI-sovellus: API + staattinen frontend.
 
-Käynnistys: uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
+Käynnistys (vain omalta koneelta): uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+Lähiverkkoon (puhelin samassa wifissä) vain tarvittaessa: --host 0.0.0.0, ks. README.
+Ympäristömuuttujat: CADDIE_RATE_LIMIT (LLM-reittien pyyntöä/min/IP, oletus 30),
+CADDIE_DOCS=1 (avaa /api/docs).
 """
 
 from __future__ import annotations
@@ -10,6 +13,9 @@ import json
 import logging
 import os
 import re
+import threading
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -68,13 +74,43 @@ def render_index(photos_path: Path) -> str:
     return re.sub(r"\{\{(hero)\.(\w+)\}\}", token, page)
 
 
-def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None = None) -> FastAPI:
+class RateLimiter:
+    """Liukuva ikkuna: enintään `limit` pyyntöä minuutissa per IP. Muistissa, yksi prosessi."""
+
+    def __init__(self, limit: int, window_s: float = 60.0):
+        self.limit, self.window = limit, window_s
+        self.hits: dict[str, deque] = defaultdict(deque)
+        self.lock = threading.Lock()
+
+    def allow(self, key: str) -> bool:
+        now = time.monotonic()
+        with self.lock:
+            q = self.hits[key]
+            while q and now - q[0] > self.window:
+                q.popleft()
+            if len(q) >= self.limit:
+                return False
+            q.append(now)
+            if len(self.hits) > 10_000:  # ettei muisti kasva rajatta
+                for k in [k for k, v in self.hits.items() if not v]:
+                    del self.hits[k]
+            return True
+
+
+LLM_ROUTES = {"/api/parse", "/api/explain"}
+
+
+def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None = None,
+               rate_limit: int | None = None) -> FastAPI:
     if llm is _UNSET:
         load_dotenv(ROOT / ".env")
         logging.basicConfig(level=logging.INFO)
         llm = get_llm()
     store = Store(db_path or os.environ.get("CADDIE_DB", str(ROOT / "caddie.db")))
-    app = FastAPI(title="Caddie", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    docs = os.environ.get("CADDIE_DOCS") == "1"
+    app = FastAPI(title="Caddie", docs_url="/api/docs" if docs else None,
+                  openapi_url="/api/openapi.json" if docs else None, redoc_url=None)
+    limiter = RateLimiter(rate_limit or int(os.environ.get("CADDIE_RATE_LIMIT", "30")))
     app.state.store = store
     app.state.llm = llm
 
@@ -85,6 +121,10 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
         if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
             if request.headers.get("x-caddie") != "1":
                 return JSONResponse(status_code=403, content={"error": "Pyyntö estettiin.", "fields": []})
+        # Tekoälyä kutsuvat reitit maksavat: pyyntöraja per IP.
+        if request.url.path in LLM_ROUTES and not limiter.allow(request.client.host if request.client else "?"):
+            return JSONResponse(status_code=429, headers={"Retry-After": "60"},
+                                content={"error": "Liikaa pyyntöjä. Odota hetki ja yritä uudelleen.", "fields": []})
         return await call_next(request)
 
     @app.exception_handler(RequestValidationError)
@@ -92,6 +132,10 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
         fields = translate(list(exc.errors()))
         first = fields[0]["message"] if fields else "Tarkista syöte."
         return JSONResponse(status_code=422, content={"error": first, "fields": fields})
+
+    @app.exception_handler(engine.NoClubError)
+    async def _no_club(_: Request, exc: engine.NoClubError):
+        return JSONResponse(status_code=422, content={"error": str(exc), "fields": []})
 
     @app.exception_handler(HTTPException)
     async def _http(_: Request, exc: HTTPException):

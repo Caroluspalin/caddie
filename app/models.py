@@ -31,6 +31,9 @@ LIMITS = {
     "hazard_m": (20, 340),
     "layup_pref_m": (30, 200),
     "carry_m": (20, 330),
+    # Pelimatkan yläraja syötteen rajoista: 350 m, 25 m/s vastatuuli (+175), ylämäki 60,
+    # bunkkeri (/0,85) → 688 m. Pyöristetty ylös 700:aan. Alaraja 0 (moottori rajaa).
+    "plays_like_m": (0, 700),
 }
 
 
@@ -70,6 +73,8 @@ class ShotInput(BaseModel):
 
     @model_validator(mode="after")
     def _hazard_before_target(self) -> "ShotInput":
+        if abs(self.elevation_m) > self.distance_m:
+            raise ValueError("Korkeusero ei voi olla suurempi kuin matka.")
         if self.hazard is not None and self.hazard.back_m >= self.distance_m:
             raise ValueError("Esteen täytyy olla ennen kohdetta (takareuna alle kohteen matkan).")
         return self
@@ -152,7 +157,7 @@ class ShotFeedback(BaseModel):
     model_config = ConfigDict(extra="forbid")
     club_id: str = Field(min_length=1, max_length=20)
     result: ShotResult
-    plays_like_m: int | None = Field(default=None, ge=0, le=400)
+    plays_like_m: int | None = Field(default=None, ge=LIMITS["plays_like_m"][0], le=LIMITS["plays_like_m"][1])
 
 
 class CarryUpdate(BaseModel):

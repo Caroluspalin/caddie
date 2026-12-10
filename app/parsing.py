@@ -100,7 +100,10 @@ def numbers_in_text(text: str) -> set[float]:
 
 
 ELEV_LABEL = {1: "ylämäki", -1: "alamäki"}
-CHECK_LABEL = {"wind_speed_ms": "tuuli", "hazard": "este", "layup_pref_m": "lempimatka"}
+CHECK_LABEL = {"wind_speed_ms": "tuuli", "hazard": "este", "layup_pref_m": "lempimatka",
+               "lie": "lyöntipaikka", "wind_clock": "tuulen suunta"}
+# Nolla hyväksytään vain, jos teksti tukee sitä ("tyyntä", "tasainen", "0").
+ZERO_SUPPORT = re.compile(r"tyyn|tuuleton|ei tuul|tasai|(?<![\d.,])0(?![\d.,])")
 
 
 def parse_rules(text: str) -> tuple[dict, list[str], dict[str, str]]:
@@ -110,7 +113,7 @@ def parse_rules(text: str) -> tuple[dict, list[str], dict[str, str]]:
 
     # Este: "vesieste 140-155", "oja 150–160 metrissä", "vesi alkaa 120 ja loppuu 135"
     m = re.search(r"(?:(vesieste|vesi|oja|puro|järvi|lampi|este|bunkkeri|rotko)\D{0,15}?)?"
-                  r"(\d+)\s*(?:m|metri\w*)?\s*-\s*(\d+)", t)
+                  r"(\d+)\s*(?:m|metri\w*)?\s*-\s*(\d+)(?!\s*(?:m/s|ms\b|metriä sekunnissa))", t)
     if not m:
         m = re.search(r"(vesieste|vesi|oja|este|bunkkeri)?\D{0,10}alkaa\D{0,6}(\d+)\D{1,25}?loppuu\D{0,6}(\d+)", t)
     if m:
@@ -277,9 +280,12 @@ def parse_with_llm(text: str, llm: LLM) -> tuple[ShotInput, list[str], dict[str,
     raw = llm.complete_json(LLM_SYSTEM, f"<lause>{text}</lause>", LLM_SCHEMA)
     p = LLMParsed.model_validate(json.loads(raw))
     said = numbers_in_text(text)
+    zero_ok = bool(ZERO_SUPPORT.search(text.lower()))
 
     def stated(v: float | None) -> bool:
-        return v is not None and (v == 0 or abs(v) in said)
+        if v is None:
+            return False
+        return zero_ok if v == 0 else abs(v) in said
 
     if p.distance_m is None or not stated(p.distance_m):
         raise ParseError("LLM:n matka puuttuu tai ei esiinny tekstissä")
@@ -298,7 +304,8 @@ def parse_with_llm(text: str, llm: LLM) -> tuple[ShotInput, list[str], dict[str,
         d["wind_speed_ms"] = 0
         check["wind_speed_ms"] = CHECK_LABEL["wind_speed_ms"]
     # Korkeusero: vain sanottu luku. Pelkkä suunta → 0 ja tarkista.
-    if p.elevation_m and stated(p.elevation_m):
+    sign_ok = p.elevation_dir is None or (p.elevation_m or 0) * (1 if p.elevation_dir == "ylämäki" else -1) > 0
+    if p.elevation_m and stated(p.elevation_m) and sign_ok:
         d["elevation_m"] = p.elevation_m
     elif p.elevation_m or p.elevation_dir:
         sign = 1 if p.elevation_dir == "ylämäki" or (p.elevation_dir is None and (p.elevation_m or 0) > 0) else -1
@@ -314,6 +321,12 @@ def parse_with_llm(text: str, llm: LLM) -> tuple[ShotInput, list[str], dict[str,
             d["layup_pref_m"] = p.layup_pref_m
         else:
             check["layup_pref_m"] = CHECK_LABEL["layup_pref_m"]
+    # Ristiintarkistus deterministiseen sääntöjäsentimeen: jos molemmat löysivät lyöntipaikan
+    # tai tuulen suunnan ja ne eroavat, golfari tarkistaa (arvona pysyy LLM:n tulkinta).
+    rules, _, _ = parse_rules(text)
+    for key in ("lie", "wind_clock"):
+        if key in d and key in rules and d[key] != rules[key]:
+            check[key] = CHECK_LABEL[key]
     shot = ShotInput(**d)  # validoi rajat; ValidationError → varapolku
     return shot, [k for k in d if k not in check], check
 

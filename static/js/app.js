@@ -130,11 +130,11 @@ function syncInterp() {
   parts.push([`${b.distance_m ?? "?"} m`, `${b.distance_m ?? "?"} metriä`]);
   if (state.check.wind_speed_ms) parts.push([CLOCK_SHORT[b.wind_clock], `tuuli ${CLOCK_TEXT[b.wind_clock]}, nopeus puuttuu`, true]);
   else parts.push(b.wind_speed_ms > 0
-    ? [`${CLOCK_SHORT[b.wind_clock]} ${b.wind_speed_ms} m/s`, `tuuli ${b.wind_speed_ms} m/s, ${CLOCK_TEXT[b.wind_clock]}`]
+    ? [`${CLOCK_SHORT[b.wind_clock]} ${b.wind_speed_ms} m/s`, `tuuli ${b.wind_speed_ms} m/s, ${CLOCK_TEXT[b.wind_clock]}`, !!state.check.wind_clock]
     : ["tyyni", "tyyni"]);
   if (state.check.elevation_m) parts.push([state.check.elevation_m, `${state.check.elevation_m}, korkeusero puuttuu`, true]);
   else if (e) parts.push([e > 0 ? `ylämäki ${e} m` : `alamäki ${-e} m`, e > 0 ? `ylämäki ${e} metriä` : `alamäki ${-e} metriä`]);
-  if (b.lie !== "fairway") parts.push([LIE_TEXT[b.lie], LIE_TEXT[b.lie]]);
+  if (b.lie !== "fairway" || state.check.lie) parts.push([LIE_TEXT[b.lie], LIE_TEXT[b.lie], !!state.check.lie]);
   if (b.hazard) parts.push([`este ${b.hazard.front_m}–${b.hazard.back_m}`, `este ${b.hazard.front_m}–${b.hazard.back_m} metriä`]);
   else if (state.check.hazard) parts.push(["este", "este, matkat puuttuvat", true]);
   if (state.check.layup_pref_m) parts.push(["lempimatka", "lempimatka puuttuu", true]);
@@ -149,7 +149,7 @@ function syncInterp() {
 }
 
 /** Kun golfari korjaa kentän, sen "tarkista"-merkki poistuu. */
-const CHECK_OF_INPUT = { "f-wind": "wind_speed_ms", "f-elev": "elevation_m", "f-hazard-on": "hazard", "f-front": "hazard", "f-back": "hazard", "f-layup": "layup_pref_m" };
+const CHECK_OF_INPUT = { "f-wind": "wind_speed_ms", wind_clock: "wind_clock", lie: "lie", "f-elev": "elevation_m", "f-hazard-on": "hazard", "f-front": "hazard", "f-back": "hazard", "f-layup": "layup_pref_m" };
 
 function onFormEdit(ev) {
   const key = CHECK_OF_INPUT[ev.target.id] || CHECK_OF_INPUT[ev.target.name];
@@ -342,7 +342,7 @@ async function parseText(text) {
     state.input = res.input;
     const n = Object.keys(state.check).length;
     status.textContent = n
-      ? `Luku puuttui, joten käytin nollaa. Tarkista merkitty kohta.`
+      ? "Tarkista merkityt kohdat: luku puuttui tekstistä tai tulkinnat erosivat."
       : `Tulkinta valmis${res.source === "llm" ? " (tekoäly)" : ""}. Napauta riviä, jos jokin on väärin.`;
     await calculate({ scroll: true });
   } catch (err) {

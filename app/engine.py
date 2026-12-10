@@ -16,7 +16,11 @@ NYRKKISÄÄNNÖT (tuoteomistajan hyväksymät):
      enintään etureuna (pelimatkana) − 10 m.
   9. Sivutuulen tähtäys: 0,5 % kantomatkasta jokaista sivutuulen m/s kohden, tuulen puolelle.
  10. Riski: korkea, jos mikään maila ei riitä; keskitaso, jos marginaali esteeseen on alle
-     20 m, lyönti on bunkkerista tai vajaa lyönti; muuten matala.
+     20 m, lyönti on bunkkerista, vajaa lyönti tai layup jää lempimatkaa lyhyemmäksi; muuten matala.
+ 11. Layup-kohde ei voi olla pidempi kuin valitun mailan kanto: jos pisin turvallinen maila
+     ei yllä kohteeseen, kohdetta lyhennetään, kunnes maila riittää (huomio + riski keskitaso).
+ 12. Pelimatka on aina vähintään 0 m: jyrkkä alamäki rajataan niin, ettei summa mene negatiiviseksi.
+     Korkeusero ei saa olla suurempi kuin matka (syötteen validointi).
 
 Pyöristys: jokainen säätö pyöristetään kokonaisiksi metreiksi (puolikkaat poispäin nollasta),
 ja pelimatka on matka + pyöristettyjen säätöjen summa. Näin näytetyt luvut summautuvat aina.
@@ -27,6 +31,7 @@ from __future__ import annotations
 import math
 
 from .models import (
+    LIMITS,
     Adjustment,
     Advice,
     Aim,
@@ -45,6 +50,11 @@ HAZARD_CARRY_MARGIN_M = 10
 LAYUP_MARGIN_M = 10
 AIM_PCT_PER_MS = 0.005
 LOW_RISK_MARGIN_M = 20
+MAX_PLAYS_LIKE_M = LIMITS["plays_like_m"][1]
+
+
+class NoClubError(ValueError):
+    """Bägissä ei ole yhtään mailaa, jota voi käyttää tästä lyöntipaikasta."""
 
 DEFAULT_BAG: list[tuple[str, str, int]] = [
     ("D", "Driver", 210),
@@ -90,6 +100,7 @@ def _wind_pct(head_ms: float) -> float:
 def _adjustments(target: int, shot: ShotInput, head_ms: float, include_elevation: bool):
     wind = round_m(target * _wind_pct(head_ms))
     elev = round_m(shot.elevation_m) if include_elevation else 0
+    elev = max(elev, -(target + wind))  # pelimatka ei mene negatiiviseksi (sääntö 12)
     base = target + wind + elev
     lie = round_m(base / LIE_CARRY_FACTOR[shot.lie] - base)
     items = []
@@ -135,13 +146,21 @@ def _layup_plan(shot: ShotInput, clubs: list[Club], head: float, window):
     safe = [c for c in clubs if c.carry_m <= front_pl - LAYUP_MARGIN_M]
     if safe:
         club = min(safe, key=lambda c: (abs(c.carry_m - plays_like), -c.carry_m))
-        return target, adjustments, plays_like, club, False, safe
-    return target, adjustments, plays_like, clubs[0], True, []
+        # Sääntö 11: kohde lyhenee, jos pisinkään turvallinen maila ei yllä siihen.
+        shortened = False
+        while target > 10 and plays_like > club.carry_m + CALM_TOLERANCE_M:
+            target -= 1
+            adjustments, plays_like = _adjustments(target, shot, head, include_elevation=False)
+            shortened = True
+        return target, adjustments, plays_like, club, False, safe, shortened
+    return target, adjustments, plays_like, clubs[0], True, [], False
 
 
 def advise(shot: ShotInput, bag: list[Club]) -> Advice:
     head, cross = wind_components(shot)
     clubs = _eligible(bag, shot.lie)
+    if not clubs:
+        raise NoClubError("Bägissä ei ole mailaa, jolla voi lyödä tästä lyöntipaikasta.")
     window = hazard_window(shot)
     notes: list[str] = []
 
@@ -161,13 +180,18 @@ def advise(shot: ShotInput, bag: list[Club]) -> Advice:
             margin = round_m(club.carry_m - window[1])
         else:
             strategy = "layup"
-            target, adjustments, plays_like, club, partial, _ = layup
+            target, adjustments, plays_like, club, partial, _, shortened = layup
             short_of_target = False
+            if shortened:
+                notes.append(f"Pisin turvallinen maila {club.label} kantaa {club.carry_m} m, "
+                             f"joten layup jää {target} metriin ja seuraava lyönti on pidempi.")
             if partial:
                 notes.append("Mikään täysi lyönti ei jää esteen eteen: lyö vajaa lyönti lyhyimmällä mailalla.")
             if shot.elevation_m:
                 notes.append("Korkeusero koskee viheriötä, joten layupissa sitä ei huomioida.")
 
+    if plays_like == 0 and shot.elevation_m < 0:
+        notes.append("Alamäki on niin jyrkkä, että pelimatka rajattiin nollaan. Tarkista korkeusero.")
     if short_of_target:
         notes.append(f"Mikään maila ei yllä pelimatkaan {plays_like} m: lyö pisimmällä ja varaudu lähestymiseen.")
 
@@ -179,7 +203,7 @@ def advise(shot: ShotInput, bag: list[Club]) -> Advice:
     else:
         if strategy == "direct" and margin is not None and margin < LOW_RISK_MARGIN_M:
             risk = "medium"
-        if shot.lie == "bunker" or partial:
+        if shot.lie == "bunker" or partial or (strategy == "layup" and layup[6]):
             risk = "medium"
 
     aim_m = round_m(AIM_PCT_PER_MS * target * abs(cross))
@@ -225,7 +249,7 @@ def _alternatives(shot, clubs, club, strategy, plays_like, window, layup, head) 
             c = longer[0]
             add(direct_opt(c, f"Varmempi pituus: kantaa {c.carry_m} m, voi mennä yli täydellä osumalla."))
         if layup is not None and not layup[4]:
-            l_target, _, l_pl, l_club, _, _ = layup
+            l_target, _, l_pl, l_club, _, _, _ = layup
             add(Option(kind="layup", club=l_club, target_m=l_target, plays_like_m=l_pl,
                        note=f"Pelaa varman päälle: layup {l_target} metriin esteen eteen."))
         for c in shorter:
@@ -235,7 +259,7 @@ def _alternatives(shot, clubs, club, strategy, plays_like, window, layup, head) 
         for c in longer[1:]:
             add(direct_opt(c, f"Reilusti pidempi: kantaa {c.carry_m} m."))
     else:
-        l_target, _, l_pl, l_club, partial, safe = layup
+        l_target, _, l_pl, l_club, partial, safe, _ = layup
         over = [c for c in clubs if c.carry_m >= window[1] + HAZARD_CARRY_MARGIN_M]
         if over:
             c = over[0]
@@ -243,6 +267,8 @@ def _alternatives(shot, clubs, club, strategy, plays_like, window, layup, head) 
         if not partial:
             i = safe.index(l_club)
             for c in [*safe[i + 1:i + 2], *reversed(safe[:i])]:
+                if c.carry_m < l_pl - CALM_TOLERANCE_M:
+                    continue  # ei yllä layup-kohteeseen (sääntö 11)
                 add(Option(kind="layup", club=c, target_m=l_target, plays_like_m=l_pl,
                            note=f"Layup toisella mailalla: kantaa {c.carry_m} m, jää esteen eteen."))
     return out

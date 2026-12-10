@@ -10,6 +10,15 @@ viiden lyönnin jälkeen Caddie ehdottaa mailalle uutta matkaa.
 ```bash
 uv sync
 cp .env.example .env          # valinnainen: lisää OPENAI_API_KEY
+uv run uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000
+```
+
+Oletuksena palvelin näkyy vain omalle koneelle: http://127.0.0.1:8000. Puhelimella testaamista
+varten käynnistä lähiverkkoon (`--host 0.0.0.0`) vain luotetussa wifissä, sillä sovelluksessa
+ei ole kirjautumista. Tekoälyä kutsuvilla reiteillä (`/api/parse`, `/api/explain`) on pyyntöraja
+30/min/IP (`CADDIE_RATE_LIMIT`). API-dokumentaatio `/api/docs` aukeaa vain, kun `CADDIE_DOCS=1`.
+
+```bash
 uv run uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
 ```
 

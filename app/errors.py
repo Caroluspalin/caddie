@@ -17,7 +17,12 @@ LABELS = {
     "result": "Tulos",
     "text": "Teksti",
     "name": "Esteen nimi",
+    "plays_like_m": "Pelimatka",
 }
+
+# Koko syötettä koskevat virheet (model_validator) kohdistetaan kenttään viestin alun mukaan,
+# jotta käyttöliittymä näyttää virheen oikean kentän alla.
+ROOT_FIELD = {"Korkeusero": "elevation_m", "Este": "hazard"}
 
 
 def _fmt(v) -> str:
@@ -46,6 +51,8 @@ def translate(errors: list[dict], prefix: tuple = ("body",)) -> list[dict]:
             msg = f"Tuntematon kenttä: {field}."
         elif typ == "value_error":
             msg = str(e.get("msg", "")).removeprefix("Value error, ")
+            if field == "input":
+                field = next((f for prefix, f in ROOT_FIELD.items() if msg.startswith(prefix)), field)
         elif typ == "json_invalid":
             msg = "Pyyntö ei ole kelvollista JSONia."
         elif typ == "string_too_long":

@@ -1,8 +1,9 @@
 """Caddien selitys: 2–3 lausetta suomeksi.
 
-LLM saa valmiin tuloksen ja kirjoittaa siitä selityksen. Koodi tarkistaa tekstin:
-jos siinä on lukuja tai mailoja, joita tuloksessa ei ole, tai lauseita on väärä määrä,
-käytetään sääntöpohjaista tekstiä. Ilman LLM:ää käytetään aina sääntöpohjaista tekstiä.
+LLM saa valmiin tuloksen ja kirjoittaa siitä selityksen. Koodi tarkistaa tekstin ja hylkää sen,
+jos siinä on lukuja (myös lukusanoina) tai mailoja, joita tuloksessa ei ole, mailaslangia
+("seiska", "puttari"), väärä tähtäyspuoli, layup suoraan-neuvossa (tai päinvastoin),
+englantia tai väärä määrä lauseita. Silloin käytetään sääntöpohjaista tekstiä. Ilman LLM:ää käytetään aina sääntöpohjaista tekstiä.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ import re
 
 from .engine import round_m
 from .llm import LLM
+from .parsing import words_to_digits
 from .models import Advice, Explanation, ShotInput
 
 log = logging.getLogger("caddie.explain")
@@ -75,11 +77,21 @@ _DRIVER_RE = re.compile(r"\b(driver\w*|draiveri\w*)", re.I)
 # Raakadatan englanninkieliset arvot eivät kuulu golfarille näytettävään tekstiin.
 _ENGLISH_RE = re.compile(r"\b(center\w*|fairway\w*|rough|bunker|low|medium|high|direct|wind_\w+)\b", re.I)
 _KIND = {"raut": "rauta", "raud": "rauta", "puu": "puu", "puul": "puu", "hybrid": "hybridi"}
+# Mailaslangi ja yleisnimet: tarkistin ei voi todentaa, mitä mailaa niillä tarkoitetaan.
+_SLANG_RE = re.compile(
+    r"\b(seiska\w*|kasi(?:lla|lle|n|a)?\b|ysi\w*|kutonen|kutos\w*|vitonen|vitos\w*|nelonen|nelos\w*|"
+    r"kolmonen|kolmos\w*|kakkonen|kakkos\w*|putter\w*|puttari\w*|wedg\w*|kiila\w*|"
+    r"rautamaila\w*|puumaila\w*|pitching\w*|sand\w*|lob\w*|gap\w*)", re.I)
+_LEFT_RE = re.compile(r"\bvasem\w*", re.I)
+_RIGHT_RE = re.compile(r"\boike\w*", re.I)
+_LAYUP_RE = re.compile(r"\blayup\w*|\blay-up\w*", re.I)
 
 
 def _allowed(shot: ShotInput, a: Advice):
     clubs = [a.club] + [o.club for o in a.alternatives]
-    numbers: set[str] = {"10"}  # esteen marginaali on sääntö, jonka saa mainita
+    numbers: set[str] = set()
+    if a.strategy == "layup":
+        numbers.add("10")  # layupin 10 m varmuusväli on sääntö, jonka saa mainita
     for v in [a.target_m, a.plays_like_m, a.aim.meters, a.hazard_margin_m, round_m(shot.distance_m),
               round_m(shot.elevation_m), shot.layup_pref_m, *[c.carry_m for c in clubs],
               *[x.meters for x in a.adjustments], *[o.target_m for o in a.alternatives],
@@ -102,9 +114,17 @@ def _allowed(shot: ShotInput, a: Advice):
 def is_consistent(text: str, shot: ShotInput, a: Advice) -> bool:
     if not text or len(text) > MAX_CHARS or not 2 <= count_sentences(text) <= 3:
         return False
-    if _ENGLISH_RE.search(text):
+    if _ENGLISH_RE.search(text) or _SLANG_RE.search(text):
+        return False
+    # Suunta ja strategia: mainittu puoli = tähtäyksen puoli, layup vain layup-neuvossa.
+    if _LEFT_RE.search(text) and a.aim.direction != "left":
+        return False
+    if _RIGHT_RE.search(text) and a.aim.direction != "right":
+        return False
+    if bool(_LAYUP_RE.search(text)) != (a.strategy == "layup"):
         return False
     numbers, labels, club_keys, driver_ok = _allowed(shot, a)
+    text = words_to_digits(text)  # "satayhdeksänkymmentä" → "190", "seitsemän raudalla" → "7 raudalla"
     rest = text
     for m in _CLUB_RE.finditer(text):
         if (m.group(1), _KIND[m.group(2).lower()]) not in club_keys:
@@ -132,7 +152,8 @@ Muoto: 2–3 lyhyttä lausetta, yhtenäistä tekstiä. Ei markdownia, luetteloit
 
 Säännöt:
 - Älä laske mitään itse. Käytä vain faktoissa annettuja lukuja ja mailan nimeä täsmälleen sellaisenaan.
-- Älä mainitse muita mailoja, kellonsuuntia tai lukuja.
+- Älä mainitse muita mailoja, kellonsuuntia tai lukuja. Älä käytä mailaslangia (seiska, puttari, wedge).
+- Mainitse "layup" vain, jos strategia on layup. Mainitse sivu (oikea/vasen) vain tähtäyksen yhteydessä.
 - Kirjoita kaikki suomeksi: ei englanninkielisiä sanoja (esim. center, fairway, low, risk)."""
 
 RISK_FI = {"low": "matala", "medium": "keskitaso", "high": "korkea"}
