@@ -23,6 +23,13 @@ SIZES = {"mobile": {"width": 390, "height": 844}, "desktop": {"width": 1440, "he
 TEXT = "170 metriä, kova vastatuuli vähän oikealta, alamäkeen, vesieste 140-158, lempimatka 80"
 
 
+def full(page, path) -> None:
+    """Koko sivun kuva ylhäältä: muuten tarttuva yläpalkki piirtyy kesken sivun."""
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(100)
+    page.screenshot(path=path, full_page=True)
+
+
 def ask(page, name: str) -> dict:
     """Klikkaa Tulkitse ja odota, että UUSI tulos on ruudulla. Palauttaa mitatut ajat."""
     old_req = int(page.get_attribute("#result-card", "data-req") or 0)
@@ -60,22 +67,36 @@ def main() -> None:
             page.screenshot(path=OUT / f"{name}-1-home.png")
 
             page.goto(BASE + "/#/neuvo")
-            page.wait_for_selector("#result-card:not([hidden])")
-            page.screenshot(path=OUT / f"{name}-2-advice-calm.png", full_page=True)
-
+            page.wait_for_selector("#ask-text")
             page.fill("#ask-text", TEXT)
+            page.screenshot(path=OUT / f"{name}-2-input.png", full_page=True)
+
             timings.append(ask(page, name))
-            page.screenshot(path=OUT / f"{name}-3-advice-parsed.png", full_page=True)
-            page.screenshot(path=OUT / f"{name}-3b-advice-viewport.png")
+            page.screenshot(path=OUT / f"{name}-3-answer.png")  # mobiilissa vieritetty vastaukseen
+            full(page, OUT / f"{name}-3b-answer-full.png")
+
+            page.click("#interp")
+            page.wait_for_timeout(150)
+            full(page, OUT / f"{name}-4-correct.png")
+            page.click("#interp")
+
+            page.click("#why summary")
+            page.wait_for_function("document.querySelector('#r-explain').textContent && "
+                                   "!document.querySelector('#r-explain').textContent.startsWith('Caddie kirjoittaa')",
+                                   timeout=20000)
+            full(page, OUT / f"{name}-5-why.png")
 
             for _ in range(5):
-                page.click(".feedback__btns [data-result=short]")
+                page.click(".feedback [data-result=short]")
                 page.wait_for_timeout(150)
-                page.evaluate("document.querySelectorAll('.feedback__btns .btn').forEach(b => b.disabled = false)")
+                page.evaluate("document.querySelectorAll('.feedback .chip').forEach(b => b.disabled = false)")
             page.goto(BASE + "/#/bagi")
-            page.wait_for_selector("#clubs li")
+            page.wait_for_selector("#clubs .club")
             page.wait_for_timeout(200)
-            page.screenshot(path=OUT / f"{name}-4-bag.png", full_page=True)
+            page.screenshot(path=OUT / f"{name}-6-bag.png", full_page=True)
+            page.click("#bag-edit")
+            page.wait_for_selector("#clubs input[data-club]")
+            page.screenshot(path=OUT / f"{name}-7-bag-edit.png", full_page=True)
             ctx.close()
         browser.close()
     for t in timings:

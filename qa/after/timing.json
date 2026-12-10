@@ -1,0 +1,16 @@
+[
+  {
+    "koko": "mobile",
+    "vanha": "",
+    "uusi": "3-puu",
+    "klikkaus_mailaan_s": 1.68,
+    "laskenta_mailaan_ms": 11
+  },
+  {
+    "koko": "desktop",
+    "vanha": "",
+    "uusi": "3-puu",
+    "klikkaus_mailaan_s": 2.33,
+    "laskenta_mailaan_ms": 15
+  }
+]

@@ -25,11 +25,18 @@ const debounce = (fn, ms) => {
 };
 
 const LIE_TEXT = { tee: "tiiltä", fairway: "väylältä", rough: "karheikosta", bunker: "bunkkerista" };
-const RISK_TEXT = { low: "Matala", medium: "Keskitaso", high: "Korkea" };
+const RISK_TEXT = { medium: "riski kohtalainen", high: "riski korkea" };
 const RESULT_TEXT = { short: "lyhyt", good: "hyvä", long: "pitkä" };
+// Lyhyt tuulen suunta tulkintariville; pitkä muoto (CLOCK_TEXT) ruudunlukijalle.
+const CLOCK_SHORT = {
+  12: "vasta", 1: "vasta vähän oik.", 2: "vasta oik.", 3: "sivu oik.", 4: "myötä oik.", 5: "myötä vähän oik.",
+  6: "myötä", 7: "myötä vähän vas.", 8: "myötä vas.", 9: "sivu vas.", 10: "vasta vas.", 11: "vasta vähän vas.",
+};
 
-const state = { advice: null, input: null, requestId: 0 };
-const llmReady = api("/api/health").then((h) => !!h.llm).catch(() => false);
+const state = { advice: null, input: null, requestId: 0, check: {}, bagChanged: false };
+const llmReady = api("/api/health").then((x) => !!x.llm).catch(() => false);
+const isNarrow = () => !matchMedia("(min-width: 900px)").matches;
+const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ------------------------------------------------------------------------------------ */
 /* Reititys                                                                             */
@@ -49,13 +56,13 @@ function route(initial = false) {
     else a.removeAttribute("aria-current");
   }
   document.title = TITLES[view];
-  if (view === "advice" && !state.advice) calculate();
+  if (view === "advice" && state.advice && state.bagChanged) { state.bagChanged = false; calculate(); }
   if (view === "bag") loadBag();
   if (!initial && view !== "home") { $("#main").focus({ preventScroll: true }); window.scrollTo(0, 0); }
 }
 
 /* ------------------------------------------------------------------------------------ */
-/* Lomake                                                                               */
+/* Korjauslomake                                                                        */
 /* ------------------------------------------------------------------------------------ */
 
 const form = $("#shot-form");
@@ -106,23 +113,50 @@ function fillForm(input) {
     form.elements.back_m.value = input.hazard.back_m;
   }
   form.elements.layup_pref_m.value = input.layup_pref_m ?? "";
-  syncDescriptions();
 }
 
-function syncDescriptions() {
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Tulkinta yhtenä rivinä: "170 m · vasta 8 m/s · alamäki · este 140–158". */
+function syncInterp() {
   const b = readForm();
   $("#hazard-fields").hidden = !$("#f-hazard-on").checked;
   $("#wind-desc").textContent = b.wind_speed_ms > 0 ? capitalize(CLOCK_TEXT[b.wind_clock]) : "Tyyni";
   const e = b.elevation_m;
   $("#elev-desc").textContent = !e ? "Tasainen" : e > 0 ? `Ylämäki: kohde ${e} m ylempänä` : `Alamäki: kohde ${-e} m alempana`;
-  const parts = [`${b.distance_m ?? "?"} m ${LIE_TEXT[b.lie]}`];
-  parts.push(b.wind_speed_ms > 0 ? `tuuli ${b.wind_speed_ms} m/s ${CLOCK_TEXT[b.wind_clock]}` : "tyyni");
-  if (e) parts.push(e > 0 ? `ylämäki ${e} m` : `alamäki ${-e} m`);
-  if (b.hazard) parts.push(`este ${b.hazard.front_m}–${b.hazard.back_m} m`);
-  $("#digest").textContent = parts.join(", ");
+  if (!state.input && !$("#fields").open) return; // ennen ensimmäistä tulkintaa rivi on kehotus
+
+  const parts = []; // [näkyvä teksti, ruudunlukijan teksti, tarkistettava?]
+  parts.push([`${b.distance_m ?? "?"} m`, `${b.distance_m ?? "?"} metriä`]);
+  if (state.check.wind_speed_ms) parts.push([CLOCK_SHORT[b.wind_clock], `tuuli ${CLOCK_TEXT[b.wind_clock]}, nopeus puuttuu`, true]);
+  else parts.push(b.wind_speed_ms > 0
+    ? [`${CLOCK_SHORT[b.wind_clock]} ${b.wind_speed_ms} m/s`, `tuuli ${b.wind_speed_ms} m/s, ${CLOCK_TEXT[b.wind_clock]}`]
+    : ["tyyni", "tyyni"]);
+  if (state.check.elevation_m) parts.push([state.check.elevation_m, `${state.check.elevation_m}, korkeusero puuttuu`, true]);
+  else if (e) parts.push([e > 0 ? `ylämäki ${e} m` : `alamäki ${-e} m`, e > 0 ? `ylämäki ${e} metriä` : `alamäki ${-e} metriä`]);
+  if (b.lie !== "fairway") parts.push([LIE_TEXT[b.lie], LIE_TEXT[b.lie]]);
+  if (b.hazard) parts.push([`este ${b.hazard.front_m}–${b.hazard.back_m}`, `este ${b.hazard.front_m}–${b.hazard.back_m} metriä`]);
+  else if (state.check.hazard) parts.push(["este", "este, matkat puuttuvat", true]);
+  if (state.check.layup_pref_m) parts.push(["lempimatka", "lempimatka puuttuu", true]);
+
+  const line = $("#interp-line");
+  line.classList.remove("is-empty");
+  line.replaceChildren(...parts.flatMap(([text, , check], i) => [
+    i ? " · " : "", text, ...(check ? [h("span", { class: "check-tag" }, "tarkista")] : []),
+  ]));
+  const spoken = parts.map(([, sr, check]) => sr + (check ? " (tarkista)" : "")).join(", ");
+  $("#interp").setAttribute("aria-label", `Tulkinta: ${spoken}. ${$("#fields").open ? "Sulje korjaus" : "Korjaa"}`);
 }
 
-const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Kun golfari korjaa kentän, sen "tarkista"-merkki poistuu. */
+const CHECK_OF_INPUT = { "f-wind": "wind_speed_ms", "f-elev": "elevation_m", "f-hazard-on": "hazard", "f-front": "hazard", "f-back": "hazard", "f-layup": "layup_pref_m" };
+
+function onFormEdit(ev) {
+  const key = CHECK_OF_INPUT[ev.target.id] || CHECK_OF_INPUT[ev.target.name];
+  if (key) delete state.check[key];
+  syncInterp();
+  calculateSoon();
+}
 
 function wireSteppers(root) {
   root.addEventListener("click", (ev) => {
@@ -161,11 +195,11 @@ function showErrors(err) {
   const box = $("#result-error");
   box.textContent = err.message;
   box.hidden = false;
-  if (err.fields?.length && !matchMedia("(min-width: 900px)").matches) $("#fields").open = true;
+  if (err.fields?.length) $("#fields").open = true;
 }
 
 /* ------------------------------------------------------------------------------------ */
-/* Laskenta ja tulos                                                                    */
+/* Laskenta ja vastaus                                                                  */
 /* ------------------------------------------------------------------------------------ */
 
 /** Vanha tulos himmennetään heti, kun uusi laskenta tai tulkinta alkaa: väärällä mailalla ei lyödä. */
@@ -174,8 +208,13 @@ function markStale() {
   $("#result-card").classList.add("is-stale");
 }
 
-async function calculate() {
-  syncDescriptions();
+function unmarkStale() {
+  $("#result").setAttribute("aria-busy", "false");
+  $("#result-card").classList.remove("is-stale");
+}
+
+async function calculate({ scroll = false } = {}) {
+  syncInterp();
   const body = readForm();
   const id = ++state.requestId;
   markStale();
@@ -186,6 +225,7 @@ async function calculate() {
     clearErrors();
     render(data, id);
     performance.measure("advice", `advice-start-${id}`);
+    if (scroll && isNarrow()) $("#result").scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
     loadExplanation(body, id, data.explanation);
   } catch (err) {
     if (id !== state.requestId) return;
@@ -194,12 +234,10 @@ async function calculate() {
     $("#result-card").hidden = true;
     state.advice = null;
   } finally {
-    if (id === state.requestId) {
-      $("#result").setAttribute("aria-busy", "false");
-      $("#result-card").classList.remove("is-stale");
-    }
+    if (id === state.requestId) unmarkStale();
   }
 }
+const calculateSoon = debounce(calculate, 280);
 
 /** Selitys tulee erikseen (LLM voi kestää sekunteja). Maila näkyy jo ennen sitä. */
 async function loadExplanation(body, id, rules) {
@@ -208,21 +246,25 @@ async function loadExplanation(body, id, rules) {
     $("#r-explain-src").textContent = "Caddien selitys";
   };
   if (!(await llmReady)) return showRules();
+  if (id !== state.requestId) return;
   $("#r-explain").textContent = "Caddie kirjoittaa selitystä…";
   $("#r-explain-src").textContent = "";
   try {
     const e = await api("/api/explain", { method: "POST", body });
     if (id !== state.requestId) return;
     $("#r-explain").textContent = e.text;
-    $("#r-explain-src").textContent = e.source === "llm" ? "Caddien selitys (tekoäly, tarkistettu)" : "Caddien selitys";
+    $("#r-explain-src").textContent = e.source === "llm" ? "Caddien selitys (tekoäly, tarkistettu laskelmaa vasten)" : "Caddien selitys";
   } catch {
     if (id === state.requestId) showRules();
   }
 }
-const calculateSoon = debounce(calculate, 280);
 
 function signed(m) {
   return m > 0 ? `+${m} m` : `−${Math.abs(m)} m`;
+}
+
+function aimText(a) {
+  return a.aim.direction === "center" ? "tähtää suoraan" : `tähtää ${a.aim.meters} m ${a.aim.direction === "right" ? "oikealle" : "vasemmalle"}`;
 }
 
 function render({ input, advice: a }, id) {
@@ -234,42 +276,35 @@ function render({ input, advice: a }, id) {
   card.dataset.req = String(id);
   card.classList.toggle("is-new", isNewClub);
 
-  $("#r-strategy").textContent = a.strategy === "layup" ? `Layup ${a.target_m} metriin` : a.short_of_target ? "Ei yllä kohteeseen" : "Suoraan kohteeseen";
+  const strategy = a.strategy === "layup" ? `Layup ${a.target_m} metriin` : a.short_of_target ? "Ei yllä kohteeseen" : "Suoraan kohteeseen";
+  $("#r-strategy").textContent = RISK_TEXT[a.risk] ? `${strategy} · ${RISK_TEXT[a.risk]}` : strategy;
   $("#r-club").textContent = a.club.label;
-  const plays = $("#r-plays");
-  plays.replaceChildren("Pelimatka ", h("strong", {}, `${a.plays_like_m} m`), `, maila kantaa ${a.club.carry_m} m`);
-
-  const ledger = $("#r-ledger");
-  ledger.replaceChildren(
-    h("dt", {}, a.strategy === "layup" ? "Layup-kohde" : "Matka"), h("dd", {}, `${a.target_m} m`),
-    ...a.adjustments.flatMap((x) => [h("dt", {}, x.label), h("dd", {}, signed(x.meters))]),
-    h("dt", { class: "is-total" }, "Pelimatka"), h("dd", { class: "is-total" }, `${a.plays_like_m} m`),
-  );
-
-  $("#r-aim").textContent = a.aim.direction === "center" ? "Suoraan" : `${a.aim.meters} m ${a.aim.direction === "right" ? "oikealle" : "vasemmalle"}`;
-  const risk = $("#r-risk");
-  risk.textContent = RISK_TEXT[a.risk];
-  risk.dataset.risk = a.risk;
+  $("#r-line").textContent = `Pelimatka ${a.plays_like_m} m · ${aimText(a)}`;
 
   drawMap($("#map"), $("#map-desc"), input, a);
 
+  $("#r-ledger").replaceChildren(
+    h("dt", {}, a.strategy === "layup" ? "Layup-kohde" : "Matka"), h("dd", {}, `${a.target_m} m`),
+    ...a.adjustments.flatMap((x) => [h("dt", {}, x.label), h("dd", {}, signed(x.meters))]),
+    h("dt", { class: "is-total" }, "Pelimatka"), h("dd", { class: "is-total" }, `${a.plays_like_m} m`),
+    h("dt", {}, `${a.club.label} kantaa`), h("dd", {}, `${a.club.carry_m} m`),
+  );
   $("#r-notes").replaceChildren(...a.notes.map((n) => h("li", {}, n)));
-
   $("#r-alts").replaceChildren(...(a.alternatives.length ? a.alternatives.map((o) =>
     h("li", {},
       h("p", { class: "alt__club" }, o.club.label, h("span", { class: "alt__kind" }, o.kind === "layup" ? `Layup ${o.target_m} m` : "Suoraan")),
       h("p", { class: "alt__note" }, o.note)))
     : [h("li", {}, h("p", { class: "alt__note" }, "Ei turvallisia vaihtoehtoja tähän tilanteeseen."))]));
 
-  $("#fb-club").textContent = `mailalla ${a.club.label}`;
-  for (const b of $$(".feedback__btns .btn")) { b.disabled = false; b.removeAttribute("aria-pressed"); }
+  $("#fb-club").textContent = ` mailalla ${a.club.label}`;
+  for (const b of $$(".feedback .chip")) { b.disabled = false; b.removeAttribute("aria-pressed"); }
   $("#fb-status").textContent = "";
 }
 
 async function sendFeedback(result, btn) {
   const a = state.advice;
   if (!a) return;
-  const btns = $$(".feedback__btns .btn");
+  const btns = $$(".feedback .chip");
   btns.forEach((b) => (b.disabled = true));
   try {
     const res = await api("/api/shots", { method: "POST", body: { club_id: a.club.id, result, plays_like_m: a.plays_like_m } });
@@ -290,8 +325,6 @@ async function sendFeedback(result, btn) {
 /* Vapaa teksti ja puhe                                                                 */
 /* ------------------------------------------------------------------------------------ */
 
-const FIELD_OF = { distance_m: "f-distance", wind_speed_ms: "f-wind", wind_clock: "f-wind", elevation_m: "f-elev", lie: "lie", hazard: "f-hazard-on", layup_pref_m: "f-hazard-on" };
-
 async function parseText(text) {
   const status = $("#ask-status");
   status.classList.remove("is-error");
@@ -305,18 +338,15 @@ async function parseText(text) {
   try {
     const res = await api("/api/parse", { method: "POST", body: { text } });
     fillForm(res.input);
-    for (const f of $$(".field")) f.classList.remove("is-recognized");
-    for (const key of res.recognized) {
-      const target = key === "lie" ? form.elements.lie[0] : $("#" + FIELD_OF[key]);
-      target?.closest(".field")?.classList.add("is-recognized");
-    }
-    const check = Object.values(res.check || {});
-    status.textContent = `Tulkinta valmis${res.source === "llm" ? " (tekoäly)" : ""}. ` +
-      (check.length ? `Tarkista: ${check.join(", ")} – luku puuttui, käytetään 0.` : "Tarkista tiedot alta ja korjaa tarvittaessa.");
-    await calculate();
+    state.check = { ...(res.check || {}) };
+    state.input = res.input;
+    const n = Object.keys(state.check).length;
+    status.textContent = n
+      ? `Luku puuttui, joten käytin nollaa. Tarkista merkitty kohta.`
+      : `Tulkinta valmis${res.source === "llm" ? " (tekoäly)" : ""}. Napauta riviä, jos jokin on väärin.`;
+    await calculate({ scroll: true });
   } catch (err) {
-    $("#result").setAttribute("aria-busy", "false");
-    $("#result-card").classList.remove("is-stale");
+    unmarkStale();
     status.textContent = err.message;
     status.classList.add("is-error");
   }
@@ -368,28 +398,66 @@ function statsText(c) {
   return `${plural(c.shots, "lyönti", "lyöntiä")}: ${parts.join(", ")}.` + (left ? ` Ehdotus aikaisintaan ${left} lyönnin päästä.` : "");
 }
 
+const GROUPS = [
+  ["Puut ja hybridit", (id) => id === "D" || /[wh]$/.test(id)],
+  ["Raudat", (id) => /i$/.test(id)],
+  ["Wedget", () => true],
+];
 const saveCarry = new Map();
+let bagEditing = false;
+let bagStats = [];
+
+function clubItem(c) {
+  const inputId = `carry-${c.id}`;
+  if (!bagEditing) {
+    return h("li", { class: "club" },
+      h("div", { class: "club__row" },
+        h("span", { class: "club__name" }, c.label),
+        h("span", { class: "club__leader", "aria-hidden": "true" }),
+        h("span", { class: "club__carry" }, String(c.carry_m), h("small", {}, " m"))));
+  }
+  return h("li", { class: "club" },
+    h("label", { class: "club__name", for: inputId }, c.label),
+    h("div", { class: "stepper stepper--compact" },
+      h("button", { type: "button", class: "stepper__btn", "data-delta": "-1", "aria-label": `${c.label} −1 m` }, "−"),
+      h("input", { id: inputId, type: "number", inputmode: "numeric", min: "20", max: "330", value: String(c.carry_m), "data-club": c.id, "data-label": c.label }),
+      h("span", { class: "stepper__unit", "aria-hidden": "true" }, "m"),
+      h("button", { type: "button", class: "stepper__btn", "data-delta": "1", "aria-label": `${c.label} +1 m` }, "+")),
+    h("p", { class: "club__stats" }, statsText(c)));
+}
+
+function renderClubs() {
+  const left = [...bagStats];
+  const groups = GROUPS.map(([title, test]) => {
+    const items = left.filter((c) => test(c.id));
+    items.forEach((c) => left.splice(left.indexOf(c), 1));
+    return [title, items];
+  }).filter(([, items]) => items.length);
+  $("#clubs").replaceChildren(...groups.map(([title, items], i) =>
+    h("section", { class: "club-group", "aria-labelledby": `grp-${i}` },
+      h("h2", { class: "club-group__title", id: `grp-${i}` }, title),
+      h("ul", { class: bagEditing ? "club-list club-list--edit" : "club-list" }, ...items.map(clubItem)))));
+}
 
 async function loadBag() {
   try {
     const [stats, suggestions] = await Promise.all([api("/api/bag/stats"), api("/api/suggestions")]);
+    bagStats = stats;
     renderSuggestions(suggestions);
-    const list = $("#clubs");
-    list.replaceChildren(...stats.map((c) => {
-      const inputId = `carry-${c.id}`;
-      return h("li", { class: "club" },
-        h("label", { class: "club__name", for: inputId }, c.label),
-        h("div", { class: "stepper stepper--compact" },
-          h("button", { type: "button", class: "stepper__btn", "data-delta": "-1", "aria-label": `${c.label} −1 m` }, "−"),
-          h("input", { id: inputId, type: "number", inputmode: "numeric", min: "20", max: "330", value: String(c.carry_m), "data-club": c.id, "data-label": c.label }),
-          h("span", { class: "stepper__unit", "aria-hidden": "true" }, "m"),
-          h("button", { type: "button", class: "stepper__btn", "data-delta": "1", "aria-label": `${c.label} +1 m` }, "+")),
-        h("p", { class: "club__stats" }, statsText(c)));
-    }));
+    renderClubs();
     updateBadge(suggestions.length);
   } catch (err) {
     $("#bag-status").textContent = err.message;
   }
+}
+
+function toggleBagEdit() {
+  bagEditing = !bagEditing;
+  const btn = $("#bag-edit");
+  btn.setAttribute("aria-pressed", String(bagEditing));
+  btn.textContent = bagEditing ? "Valmis" : "Muokkaa";
+  if (!bagEditing) { loadBag(); return; } // näytä tallennetut matkat
+  renderClubs();
 }
 
 function renderSuggestions(list) {
@@ -399,7 +467,7 @@ function renderSuggestions(list) {
       h("p", { class: "sugg__line" }, `${s.label}: `, h("strong", {}, `${s.current_m} → ${s.suggested_m} m`)),
       h("p", { class: "sugg__reason" }, s.reason),
       h("div", { class: "sugg__btns" },
-        h("button", { type: "button", class: "btn btn--dark", onclick: () => suggestionAction(s, "accept") }, `Päivitä ${s.suggested_m} metriin`),
+        h("button", { type: "button", class: "btn btn--outline", onclick: () => suggestionAction(s, "accept") }, `Päivitä: ${s.suggested_m} m`),
         h("button", { type: "button", class: "btn btn--outline", onclick: () => suggestionAction(s, "dismiss") }, `Pidä ${s.current_m} m`)))));
 }
 
@@ -407,7 +475,7 @@ async function suggestionAction(s, action) {
   try {
     await api(`/api/suggestions/${encodeURIComponent(s.club_id)}/${action}`, { method: "POST" });
     $("#bag-status").textContent = action === "accept" ? `Päivitetty: ${s.label} ${s.suggested_m} m.` : `Pidetään ${s.label} ${s.current_m} m. Laskuri alkaa alusta.`;
-    state.advice = null; // seuraava neuvo lasketaan uusilla matkoilla
+    state.bagChanged = true; // seuraava neuvo lasketaan uusilla matkoilla
     await loadBag();
   } catch (err) {
     $("#bag-status").textContent = err.message;
@@ -425,7 +493,9 @@ function onCarryInput(ev) {
       await api(`/api/bag/${encodeURIComponent(id)}`, { method: "PUT", body: { carry_m: v } });
       input.removeAttribute("aria-invalid");
       $("#bag-status").textContent = `Tallennettu: ${input.dataset.label} ${v} m.`;
-      state.advice = null;
+      const c = bagStats.find((x) => x.id === id);
+      if (c) c.carry_m = v;
+      state.bagChanged = true;
     } catch (err) {
       input.setAttribute("aria-invalid", "true");
       $("#bag-status").textContent = `${input.dataset.label}: ${err.message}`;
@@ -448,7 +518,7 @@ async function refreshBadge() {
 /* Käynnistys                                                                           */
 /* ------------------------------------------------------------------------------------ */
 
-/** Hotlinkatut Unsplash-kuvat: jos verkkoa ei ole, vaihdetaan paikalliseen varakuvaan. */
+/** Hotlinkattu Unsplash-kuva: jos verkkoa ei ole, vaihdetaan paikalliseen varakuvaan. */
 function setupPhotoFallbacks() {
   for (const img of $$("img[data-fallback]")) {
     const useFallback = () => {
@@ -466,15 +536,22 @@ function init() {
   buildClock();
   wireSteppers(form);
   wireSteppers($("#clubs"));
-  form.addEventListener("input", calculateSoon);
-  form.addEventListener("change", calculateSoon);
+  form.addEventListener("input", onFormEdit);
+  form.addEventListener("change", onFormEdit);
   form.addEventListener("submit", (e) => e.preventDefault());
+  $("#fields").addEventListener("toggle", () => {
+    syncInterp();
+    if ($("#fields").open && !state.advice) calculate(); // "syötä luvut itse": näytä heti vastaus
+  });
   $("#ask-form").addEventListener("submit", (e) => { e.preventDefault(); parseText($("#ask-text").value); });
-  for (const b of $$(".feedback__btns .btn")) b.addEventListener("click", () => sendFeedback(b.dataset.result, b));
+  $("#ask-text").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask-form").requestSubmit(); }
+  });
+  for (const b of $$(".feedback .chip")) b.addEventListener("click", () => sendFeedback(b.dataset.result, b));
   $("#clubs").addEventListener("input", onCarryInput);
-  $("#fields").open = matchMedia("(min-width: 900px)").matches;
+  $("#bag-edit").addEventListener("click", toggleBagEdit);
   setupSpeech();
-  syncDescriptions();
+  syncInterp();
   window.addEventListener("hashchange", () => route());
   route(true);
   refreshBadge();

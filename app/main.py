@@ -39,19 +39,13 @@ ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("caddie")
 _UNSET = object()
 
-# Kuvat: Unsplash API -ohjeen mukaan hotlinkattuina (assets/photos.json, ks. scripts/fetch_photos.py).
+# Kuva (vain aloitussivulla): Unsplash API -ohjeen mukaan hotlinkattuina (assets/photos.json, ks. scripts/fetch_photos.py).
 # Jos tiedostoa ei ole, käytetään paikallisia kuvia ja käsin kirjattuja tekijätietoja.
 _UTM = "?utm_source=caddie&utm_medium=referral"
 FALLBACK_PHOTOS = {
     "hero": {"src": "/assets/img/hero-fairway-800.jpg", "src_large": "/assets/img/hero-fairway-1600.jpg",
              "fallback": "/assets/img/hero-fairway-800.jpg", "alt": "Tyhjä väylä illan valossa, mäntyjä molemmin puolin.",
              "photographer": "Bryce Wendler", "profile": "https://unsplash.com/@bgwendler" + _UTM},
-    "band": {"src": "/assets/img/links-green-1400.jpg", "src_large": "/assets/img/links-green-1400.jpg",
-             "fallback": "/assets/img/links-green-1400.jpg", "alt": "Viheriö ja lippu meren rannalla aamun valossa.",
-             "photographer": "Cristina Glebova", "profile": "https://unsplash.com/@cristina_glebova" + _UTM},
-    "bag": {"src": "/assets/img/flag-green-1000.jpg", "src_large": "/assets/img/flag-green-1000.jpg",
-            "fallback": "/assets/img/flag-green-1000.jpg", "alt": "Viheriö ja punainen lippu, edessä korkeaa heinää.",
-            "photographer": "Brandon Williams", "profile": "https://unsplash.com/@webpixum" + _UTM},
 }
 for _p in FALLBACK_PHOTOS.values():
     _p["unsplash"] = "https://unsplash.com/" + _UTM
@@ -71,7 +65,7 @@ def render_index(photos_path: Path) -> str:
         slot, field = m.group(1), m.group(2)
         return html.escape(photos[slot][field], quote=True)
 
-    return re.sub(r"\{\{(hero|band|bag)\.(\w+)\}\}", token, page)
+    return re.sub(r"\{\{(hero)\.(\w+)\}\}", token, page)
 
 
 def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None = None) -> FastAPI:

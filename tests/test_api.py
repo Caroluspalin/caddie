@@ -123,7 +123,7 @@ def test_index_renders_photo_tokens_from_photos_json(tmp_path):
     assert 'src="https://images.unsplash.com/photo-x?ixid=a&amp;w=800"' in text
     assert "Testi &quot;&lt;Kuvaaja&gt;&quot;" in text  # escapattu, ei HTML-injektiota
     assert 'data-fallback="/assets/img/hero-fairway-800.jpg"' in text
-    assert "Cristina Glebova" in text  # puuttuvat paikat paikallisista tiedoista
+    assert "Tyhjä väylä illan valossa" in text  # puuttuvat kentät paikallisista tiedoista
 
 
 def test_index_falls_back_without_photos_json(tmp_path):

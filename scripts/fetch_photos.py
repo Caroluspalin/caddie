@@ -22,13 +22,11 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "photos.json"
 
-# Paikka sovelluksessa → Unsplash-kuvan id, alt-teksti ja paikallinen varakuva (offline).
+# Paikka sovelluksessa (vain aloitussivu) → Unsplash-kuvan id, alt-teksti ja paikallinen varakuva (offline).
 PHOTOS = {
     "hero": ("RI5g7U0kwpM", "Tyhjä väylä illan valossa, mäntyjä molemmin puolin.", "/assets/img/hero-fairway-800.jpg"),
-    "band": ("JZRD8_oBq_s", "Viheriö ja lippu meren rannalla aamun valossa.", "/assets/img/links-green-1400.jpg"),
-    "bag": ("0KmACspzIFc", "Viheriö ja punainen lippu, edessä korkeaa heinää.", "/assets/img/flag-green-1000.jpg"),
 }
-SIZES = {"hero": (800, 1600), "band": (1400, 1400), "bag": (400, 400)}
+SIZES = {"hero": (800, 1600)}
 
 
 def with_params(url: str, **params) -> str:
