@@ -38,7 +38,7 @@ def _no_real_api(monkeypatch):
 def make_client(tmp_path):
     def _make(llm=None):
         app = create_app(db_path=str(tmp_path / "test.db"), llm=llm)
-        return TestClient(app, raise_server_exceptions=False)
+        return TestClient(app, raise_server_exceptions=False, headers={"X-Caddie": "1"})
 
     return _make
 

@@ -93,3 +93,12 @@ def test_static_index_served(client):
     r = client.get("/")
     assert r.status_code == 200
     assert "Caddie" in r.text
+
+
+def test_state_change_requires_custom_header(client):
+    # Suojaa ristiinsivustopyynnöiltä (CSRF), koska sovelluksessa ei ole kirjautumista.
+    r = client.post("/api/shots", json={"club_id": "7i", "result": "good"}, headers={"X-Caddie": ""})
+    assert r.status_code == 403
+    r = client.put("/api/bag/7i", json={"carry_m": 140}, headers={"X-Caddie": "0"})
+    assert r.status_code == 403
+    assert client.get("/api/bag").status_code == 200

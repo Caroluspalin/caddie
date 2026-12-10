@@ -46,6 +46,15 @@ def create_app(db_path: str | None = None, llm=_UNSET) -> FastAPI:
     app.state.store = store
     app.state.llm = llm
 
+    @app.middleware("http")
+    async def _csrf_guard(request: Request, call_next):
+        # Ei kirjautumista (MVP). Tilaa muuttavat API-pyynnöt vaativat oman otsakkeen, jota
+        # toinen sivusto ei voi lähettää ilman CORS-esitarkistusta (CORSia ei sallita).
+        if request.url.path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS"):
+            if request.headers.get("x-caddie") != "1":
+                return JSONResponse(status_code=403, content={"error": "Pyyntö estettiin.", "fields": []})
+        return await call_next(request)
+
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError):
         fields = translate(list(exc.errors()))
