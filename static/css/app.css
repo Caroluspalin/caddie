@@ -1,0 +1,396 @@
+/* Caddie: vaalea, korkea kontrasti, auringossa luettava. Yardage book -henki. */
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("/assets/fonts/fraunces-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("/assets/fonts/instrument-sans-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  /* Paletti */
+  --paper: #F6F5EF;      /* luonnonvalkoinen tuloskortin paperi */
+  --paper-2: #ECEBE2;    /* syvennys */
+  --green: #0D3B2E;      /* syvä vihreä: teksti, painikkeet */
+  --green-ink: #082A20;  /* otsikot */
+  --green-soft: #4B6359; /* toissijainen teksti, 6.0:1 paperilla */
+  --rule: #CFD3C5;       /* viivat */
+  --flag: #F2C230;       /* lippukeltainen: ainoa korostus */
+  --alert: #8C2A1B;      /* vain korkean riskin merkki */
+
+  --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --tap: 48px;
+  --radius: 10px;
+  --gutter: clamp(16px, 4vw, 32px);
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--green);
+  font: 400 17px/1.5 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.skip {
+  position: absolute; left: 8px; top: -60px; z-index: 10;
+  background: var(--green); color: var(--paper); padding: 12px 16px; border-radius: var(--radius);
+}
+.skip:focus { top: 8px; }
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--flag);
+}
+
+/* --- Typografia ------------------------------------------------------------------- */
+.wordmark {
+  font: 600 1.25rem/1 var(--serif);
+  font-variation-settings: "opsz" 36;
+  letter-spacing: 0.01em;
+  margin: 0;
+  text-decoration: none;
+}
+.h1 { font: 600 2.4rem/1.05 var(--serif); font-variation-settings: "opsz" 96; margin: 0 0 12px; color: var(--green-ink); }
+.h2 { font: 600 1.25rem/1.2 var(--serif); font-variation-settings: "opsz" 36; margin: 0 0 12px; color: var(--green-ink); }
+
+/* --- Painikkeet ------------------------------------------------------------------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: var(--tap); padding: 0 20px;
+  border-radius: var(--radius); border: 2px solid transparent;
+  font-weight: 600; font-size: 1.0625rem; text-decoration: none; cursor: pointer;
+  touch-action: manipulation;
+}
+.btn--primary { background: var(--flag); color: var(--green-ink); min-height: 56px; font-size: 1.125rem; }
+.btn--primary:hover { background: #E8B51C; }
+.btn--dark { background: var(--green); color: var(--paper); }
+.btn--dark:hover { background: var(--green-ink); }
+.btn--outline { background: transparent; border-color: var(--green); color: var(--green); }
+.btn--outline:hover { background: var(--paper-2); }
+.btn--outline[aria-pressed="true"] { background: var(--green); color: var(--paper); }
+.btn--block { width: 100%; }
+.icon-btn {
+  width: var(--tap); height: var(--tap); flex: none;
+  display: grid; place-items: center;
+  border-radius: var(--radius); border: 2px solid var(--green); background: transparent; cursor: pointer;
+}
+.icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.icon-btn[aria-pressed="true"] { background: var(--flag); border-color: var(--green); }
+
+/* --- 1. Aloitus ------------------------------------------------------------------- */
+.home {
+  position: relative; min-height: 100svh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.home__photo, .home__photo img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.home__photo img { object-fit: cover; object-position: 50% 70%; }
+.home__content {
+  position: relative;
+  padding: max(28px, env(safe-area-inset-top)) var(--gutter) 0;
+  max-width: 34rem;
+  display: flex; flex-direction: column; gap: 16px;
+  flex: 1;
+}
+/* Teksti istuu kuvan vaalealla taivaalla: tumma vihreä, ei verhoa. */
+.home__title {
+  font: 600 clamp(2.5rem, 10.5vw, 4.75rem)/1.0 var(--serif);
+  font-variation-settings: "opsz" 144, "SOFT" 30;
+  letter-spacing: -0.015em;
+  color: var(--green-ink);
+  margin: 12vh 0 0;
+  text-wrap: balance;
+}
+.home__lede {
+  margin: 0; max-width: 26rem; font-size: 1.125rem; font-weight: 500; color: var(--green-ink);
+  text-wrap: pretty;
+}
+.home .btn--primary {
+  margin-top: auto; margin-bottom: 56px;
+  box-shadow: 0 1px 0 rgba(8, 42, 32, .35);
+}
+.credit { font-size: 0.8125rem; color: var(--green-soft); margin: 8px 0 0; }
+.credit a { text-underline-offset: 2px; }
+.credit--on-photo {
+  position: absolute; right: var(--gutter); bottom: max(12px, env(safe-area-inset-bottom));
+  color: var(--paper); margin: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+
+/* Sisääntulo: yksi tarkoituksellinen hetki. */
+@media (prefers-reduced-motion: no-preference) {
+  .home__title, .home__lede, .home .btn--primary { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
+  .home__lede { animation-delay: .08s; }
+  .home .btn--primary { animation-delay: .16s; }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* --- Sovelluksen kehys ------------------------------------------------------------ */
+.topbar {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: max(8px, env(safe-area-inset-top)) var(--gutter) 8px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+}
+.wordmark--small { font-size: 1.375rem; min-height: var(--tap); display: inline-flex; align-items: center; }
+.tabs { display: flex; gap: 4px; }
+.tabs__link {
+  min-height: var(--tap); min-width: var(--tap); padding: 0 14px;
+  display: inline-flex; align-items: center; gap: 6px;
+  text-decoration: none; font-weight: 600; border-radius: var(--radius);
+}
+.tabs__link[aria-current="page"] { background: var(--green); color: var(--paper); }
+.tabs__badge {
+  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
+  background: var(--flag); color: var(--green-ink); font-size: 0.8125rem;
+  display: inline-grid; place-items: center;
+}
+main:focus { outline: none; }
+
+/* --- 2. Lyöntineuvo --------------------------------------------------------------- */
+.advice {
+  display: grid; gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px var(--gutter) 40px;
+  max-width: 1180px; margin: 0 auto;
+}
+.ask__label { display: block; font-weight: 600; margin-bottom: 6px; }
+.ask__row { display: flex; gap: 8px; }
+.ask__text {
+  flex: 1; min-width: 0; min-height: var(--tap);
+  padding: 0 14px; border-radius: var(--radius);
+  border: 2px solid var(--green); background: #fff;
+  font-size: 1.0625rem;
+}
+.ask__text::placeholder { color: var(--green-soft); }
+.ask__status { min-height: 1.5em; margin: 6px 0 0; font-size: 0.9375rem; color: var(--green-soft); }
+.ask__status.is-error { color: var(--alert); font-weight: 600; }
+
+.fields { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.fields__summary {
+  min-height: var(--tap); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px;
+  cursor: pointer; font-weight: 600; list-style: none; padding: 6px 0;
+}
+.fields__summary::-webkit-details-marker { display: none; }
+.fields__summary::after { content: "＋"; font-weight: 400; }
+.fields[open] .fields__summary::after { content: "－"; }
+.fields__digest { order: 3; flex-basis: 100%; font-weight: 500; color: var(--green); font-size: 0.9375rem; padding-bottom: 4px; }
+.fields[open] .fields__digest { display: none; }
+.fields__form { display: grid; gap: 20px; padding: 4px 0 20px; }
+
+.field { border: 0; margin: 0; padding: 0; min-width: 0; }
+.field > label, .field > legend, .wind__side > label, .hazard__row > label {
+  display: block; font-weight: 600; margin-bottom: 6px; padding: 0;
+}
+.field__hint { margin: 4px 0 0; color: var(--green-soft); font-size: 0.9375rem; }
+.field__error { margin: 4px 0 0; color: var(--alert); font-weight: 600; font-size: 0.9375rem; min-height: 0; }
+.field__error:empty { display: none; }
+.field.is-recognized > label:not(.switch)::after, .field.is-recognized > legend::after {
+  content: "tekstistä"; margin-left: 8px; padding: 1px 8px; border-radius: 999px;
+  background: var(--flag); color: var(--green-ink); font-size: 0.75rem; font-weight: 600; vertical-align: 2px;
+}
+
+.stepper { display: flex; align-items: stretch; gap: 6px; }
+.stepper input {
+  width: 5.5ch; flex: 1; min-width: 0; min-height: var(--tap); text-align: center;
+  border: 2px solid var(--green); border-radius: var(--radius); background: #fff;
+  font: 600 1.5rem/1 var(--sans); -moz-appearance: textfield;
+}
+.field--distance .stepper input { font: 600 2rem/1 var(--serif); font-variation-settings: "opsz" 72; min-height: 56px; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; }
+.stepper input[aria-invalid="true"] { border-color: var(--alert); box-shadow: 0 0 0 2px var(--alert); }
+.stepper__unit { align-self: center; color: var(--green-soft); font-weight: 600; min-width: 1.6em; }
+.stepper__btn {
+  flex: none; min-width: var(--tap); min-height: var(--tap); padding: 0 8px;
+  border: 2px solid var(--green); border-radius: var(--radius);
+  background: var(--paper-2); font-weight: 600; font-size: 1.0625rem; cursor: pointer;
+  touch-action: manipulation;
+}
+.stepper__btn:active { background: var(--flag); }
+.stepper--compact input { flex: 0 1 5.5ch; font-size: 1.25rem; }
+
+/* Tuulen kellotaulu: valitaan, MISTÄ tuuli tulee. Lyöntisuunta on ylös. */
+.wind { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.clock {
+  --size: 216px;
+  position: relative; width: var(--size); height: var(--size); flex: none;
+  border-radius: 50%; border: 2px solid var(--green); background: #fff;
+}
+.clock::before { /* lyöntilinja */
+  content: ""; position: absolute; left: 50%; top: 22%; bottom: 22%; width: 2px; margin-left: -1px;
+  background: repeating-linear-gradient(to top, var(--green) 0 6px, transparent 6px 10px);
+}
+.clock__center {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 0.75rem; text-align: center; color: var(--green-soft); pointer-events: none; line-height: 1.2;
+  background: #fff; padding: 4px 2px;
+}
+.clock__opt { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+.clock__opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.clock__opt span {
+  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+  font-weight: 600; font-size: 0.9375rem; pointer-events: none;
+}
+.clock__opt input:checked + span { background: var(--green); color: var(--paper); }
+.clock__opt input:focus-visible + span { outline: 3px solid var(--green); outline-offset: 2px; box-shadow: 0 0 0 6px var(--flag); }
+.clock__opt input:hover + span { background: var(--paper-2); }
+.clock__opt input:checked:hover + span { background: var(--green-ink); }
+.wind__side { flex: 1; min-width: 210px; }
+.wind__desc { margin: 8px 0 0; font-weight: 600; }
+
+.segmented { display: grid; grid-template-columns: repeat(4, 1fr); border: 2px solid var(--green); border-radius: var(--radius); overflow: hidden; }
+.segmented label { position: relative; }
+.segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.segmented span {
+  display: grid; place-items: center; min-height: var(--tap); padding: 0 4px;
+  font-weight: 600; font-size: 0.9375rem; text-align: center;
+}
+.segmented label + label span { border-left: 2px solid var(--green); }
+.segmented input:checked + span { background: var(--green); color: var(--paper); }
+.segmented input:focus-visible + span { outline: 3px solid var(--flag); outline-offset: -5px; }
+
+.switch { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; font-weight: 500; }
+.switch input { width: 28px; height: 28px; accent-color: var(--green); margin: 0; }
+.hazard { display: grid; gap: 12px; margin-top: 8px; padding-left: 12px; border-left: 3px solid var(--flag); }
+
+/* Tulos */
+.result { display: grid; gap: 20px; }
+.result__head { border-bottom: 2px solid var(--green); padding-bottom: 12px; }
+.result__strategy { margin: 0; font-weight: 600; font-size: 1.0625rem; }
+.result__club {
+  margin: 0; font: 600 clamp(4.25rem, 22vw, 7rem)/0.95 var(--serif);
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.02em; color: var(--green-ink);
+}
+.result__plays { margin: 6px 0 0; font-size: 1.25rem; font-weight: 500; }
+.result__plays strong { font: 600 1.5rem/1 var(--serif); }
+.result__error { color: var(--alert); font-weight: 600; margin: 0; padding: 16px; border: 2px solid var(--alert); border-radius: var(--radius); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .result.is-new .result__club { animation: rise .35s cubic-bezier(.2, .7, .2, 1) both; }
+}
+
+/* Laskelma kuin tuloskortin rivit: luvut tasattu oikealle ja summaviiva. */
+.ledger { display: grid; grid-template-columns: 1fr auto; margin: 0; font-size: 1.0625rem; }
+.ledger dt, .ledger dd { padding: 8px 0; border-bottom: 1px solid var(--rule); margin: 0; }
+.ledger dd { text-align: right; font-weight: 600; }
+.ledger .is-total { border-bottom: 0; border-top: 2px solid var(--green); font-weight: 600; font-size: 1.125rem; }
+
+.result__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fact { margin: 0; display: grid; gap: 2px; }
+.fact__label { color: var(--green-soft); font-size: 0.9375rem; }
+.fact__value { font-weight: 600; font-size: 1.1875rem; }
+.risk::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 50%;
+  margin-right: 8px; vertical-align: 1px; border: 2px solid var(--green);
+}
+.risk[data-risk="low"]::before { background: var(--green); }
+.risk[data-risk="medium"]::before { background: var(--flag); }
+.risk[data-risk="high"]::before { background: var(--alert); border-color: var(--alert); }
+
+.map { margin: 0; background: #fff; border: 1px solid var(--rule); border-radius: var(--radius); padding: 8px; }
+.map svg { width: 100%; height: auto; max-height: 440px; display: block; }
+@media (prefers-reduced-motion: no-preference) {
+  .map .flight { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw .7s ease-out .1s forwards; }
+}
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+.caddie {
+  margin: 0; padding: 4px 0 4px 16px; border-left: 3px solid var(--flag);
+}
+.caddie p { margin: 0; font: 400 1.1875rem/1.55 var(--serif); font-variation-settings: "opsz" 18; color: var(--green-ink); }
+.caddie__src { margin-top: 6px; font-size: 0.8125rem; color: var(--green-soft); }
+
+.notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.notes li { padding: 10px 12px; background: var(--paper-2); border-radius: var(--radius); font-weight: 500; }
+.notes:empty { display: none; }
+
+.alts__list { list-style: none; margin: 0; padding: 0; }
+.alts__list li { display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--rule); }
+.alts__list li:last-child { border-bottom: 1px solid var(--rule); }
+.alt__club { margin: 0; font: 600 1.25rem/1.2 var(--serif); }
+.alt__kind { display: block; font: 500 0.8125rem/1.3 var(--sans); color: var(--green-soft); }
+.alt__note { margin: 0; }
+
+.feedback__btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.feedback__btns .btn { min-height: 56px; }
+.feedback__status { min-height: 1.5em; margin: 8px 0 0; font-weight: 500; }
+.feedback__status a { font-weight: 600; }
+
+.band { margin: 8px calc(-1 * var(--gutter)) 0; position: relative; }
+.band img { width: 100%; height: 180px; object-fit: cover; object-position: 50% 60%; }
+.band .credit { padding: 0 var(--gutter); }
+
+/* --- 3. Bägi ---------------------------------------------------------------------- */
+.bag { padding: 0 0 40px; max-width: 760px; margin: 0 auto; }
+.bag__header { display: grid; grid-template-columns: 110px 1fr; gap: 16px; padding: 20px var(--gutter) 8px; align-items: start; }
+.bag__photo { width: 110px; height: 150px; object-fit: cover; border-radius: var(--radius); }
+.bag__intro p { margin: 0; color: var(--green-soft); }
+.bag > .credit, .bag__status { padding: 0 var(--gutter); }
+.bag__status { min-height: 1.5em; margin: 8px 0 0; font-weight: 500; }
+
+.suggestions { margin: 16px var(--gutter); padding: 16px; background: #fff; border: 2px solid var(--green); border-radius: var(--radius); }
+.suggestions__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.sugg__line { margin: 0 0 4px; font-size: 1.125rem; }
+.sugg__line strong { font: 600 1.375rem/1.2 var(--serif); }
+.sugg__reason { margin: 0 0 10px; color: var(--green-soft); }
+.sugg__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.sugg__btns .btn { flex: 1; min-width: 8rem; }
+
+.clubs { list-style: none; margin: 8px 0 0; padding: 0 var(--gutter); }
+.club {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--rule);
+}
+.club__name { font: 600 1.375rem/1.2 var(--serif); font-variation-settings: "opsz" 36; margin: 0; }
+.club__stats { grid-column: 1 / -1; margin: 0; font-size: 0.9375rem; color: var(--green-soft); }
+.club .stepper input { width: 4.5ch; flex: 0 0 4.5ch; font-size: 1.25rem; }
+
+/* --- Leveä näyttö ----------------------------------------------------------------- */
+@media (min-width: 900px) {
+  .home__content { padding-left: 6vw; max-width: 44rem; }
+  .home__title { margin-top: 14vh; }
+  .home .btn--primary { width: auto; align-self: flex-start; padding: 0 36px; margin-top: 32px; }
+  .home__photo img { object-position: 50% 65%; }
+
+  .advice {
+    grid-template-columns: minmax(340px, 440px) minmax(0, 1fr);
+    grid-template-areas: "input result" "band band";
+    gap: 40px; padding-top: 28px;
+  }
+  .advice__input { grid-area: input; }
+  .advice__result { grid-area: result; }
+  .band { grid-area: band; margin: 0; }
+  .band img { height: 260px; border-radius: var(--radius); }
+  .band .credit { padding: 0; }
+  .result { grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start; }
+  .result__head, .ledger, .result__facts, .caddie, .notes { grid-column: 1; }
+  .map { grid-column: 2; grid-row: 1 / span 5; }
+  .alts, .feedback { grid-column: 1 / -1; }
+  .fields__summary { pointer-events: none; }
+  .fields__summary::after { content: none; }
+}
