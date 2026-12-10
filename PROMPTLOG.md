@@ -20,13 +20,141 @@ Jokaisesta kehotteesta: työkalu, kehote sellaisenaan, mitä tapahtui, mikä men
 
 ---
 
-## Aiemmat kehotteet (#1–#n)
+## Kierros 1: alkuperäinen rakennus (commitit 8bf598f–15716b9)
 
-_Täydennetään myöhemmin: alkuperäinen rakennuskehote ja sen jälkeiset kierrokset (mm. tekoälytoimittajan vaihto Claudesta OpenAI:hin, Unsplash-kuvat)._
+### Kehote #1 (koko brief)
+
+Kehote annettiin heti alussa kokonaisena briefinä, ja siihen kirjattiin rooli, rajaukset, laskentasäännöt, tekoälyn rajat, hyväksymiskriteerit, design ja laaduntarkistus. Perään lisättiin tarkennus "ja siis repot ei repos" (kansion nimi).
+
+```
+Luo uusi projekti kansioon ~/Repos/caddie, alusta siihen git ja tee työ siellä.
+
+  ROOLI: Olet startupin ohjelmistokehittäjä ja minä olen tuoteomistaja. ÄLÄ aloita
+  koodausta heti: kysy ensin enintään 5 tarkentavaa kysymystä, ehdota sitten
+  suunnitelma (arkkitehtuuri, näkymät, työjärjestys) ja odota hyväksyntääni.
+
+  TUOTE: "Caddie", golfin AI-caddie puhelimeen. Käyttäjä on harrastaja (tasoitus
+  10–30), joka tietää mailamatkansa tyynellä mutta arvaa väärin tuulessa, mäessä ja
+  esteiden kohdalla. Sovellusta käytetään KENTÄLLÄ: yhdellä kädellä,
+  auringonpaisteessa, 10 sekunnissa ennen lyöntiä.
+
+  MVP-OMINAISUUDET
+  1. Lyöntineuvo: matka, tuuli (nopeus + suunta lyöntilinjaan), korkeusero,
+     lyöntipaikka (tii/väylä/karheikko/bunkkeri), valinnainen este ja lempimatka
+     layupille. Tulos: maila, pelimatka ja säädöt eriteltynä, tähtäys, suoraan vai
+     layup, riskitaso, kaksi vaihtoehtoa.
+  2. Puhe tai vapaa teksti: "150 metriä, kova vastatuuli vähän oikealta,
+     alamäkeen" → LLM muuttaa sen strukturoiduksi syötteeksi (structured output).
+     Tulkinta näytetään käyttäjälle ennen laskentaa, jotta sen voi korjata.
+  3. Oppiva bägi: lyönnin jälkeen "lyhyt / hyvä / pitkä". Sovellus tallentaa
+     tulokset ja ehdottaa mailamatkojen päivitystä, kun mailalla on vähintään
+     5 lyöntiä. Ehdotus näytetään, ei muuteta automaattisesti.
+  4. Caddien selitys: 2–3 lausetta suomeksi.
+  EI MUKANA: kirjautuminen, GPS, kenttäkartat, maksut.
+
+  LASKENTA (deterministinen, dokumentoi koodiin nyrkkisääntöinä): vastatuuli
+  +2 %/m/s, myötätuuli −1 %/m/s, korkeusero 1:1, karheikko −10 % ja bunkkeri −15 %
+  mailan matkasta, sivutuulen tähtäys 0,5 % kantomatkasta/m/s, driver vain tiiltä.
+
+  TEKOÄLYN ROOLI (ehdoton): LLM ei koskaan laske mailaa tai matkoja. Se vain
+  (a) jäsentää vapaan tekstin syötteeksi, joka validoidaan, ja (b) selittää valmiin
+  tuloksen. Selitys tarkistetaan koodilla: jos siinä on lukuja tai mailoja, joita
+  tuloksessa ei ole, käytetään sääntöpohjaista tekstiä. Ilman API-avainta kaikki
+  toimii sääntöpohjaisesti. Testit eivät kutsu oikeaa API:a.
+
+  HYVÄKSYMISKRITEERIT (kirjoita testit ENNEN toteutusta):
+  - Tyynellä valitaan lyhyin maila, joka kantaa vähintään matkan −3 m.
+  - Näytetyt säädöt summautuvat pelimatkaksi myös layupissa.
+  - Esteen ylitys vaatii 10 m marginaalin. Muuten layup, jonka kohde on aina
+    esteen edessä.
+  - Vaihtoehtomailat eivät riko esteen rajaa.
+  - Virheellinen syöte palauttaa selkeän virheen, eikä sovellus kaadu.
+  - Jäsennin: 10 esimerkkilausetta, joiden odotettu tulos on tiedossa (eval-taulukko).
+  - Oppiva bägi ei ehdota muutosta alle 5 lyönnin aineistolla.
+
+  DESIGN (tärkeää, edellinen versio näytti geneeriseltä AI-sovellukselta):
+  - Mobile first, käytetään auringossa: VAALEA teema, korkea kontrasti, isot
+    napautusalueet (min 48 px), maila näkyy heti isona.
+  - Tunnelma: premium golfmerkki, ei tech-dashboard. Yksi vahva serif-otsikkofontti
+    ja selkeä sans tekstiin. Rajattu paletti: luonnonvalkoinen, syvä vihreä ja
+    yksi korostusväri.
+  - Oikeat valokuvat hero-kuvaksi ja taustoiksi: Unsplash (kuvaajan nimi ja linkki
+    Unsplashin ohjeen mukaan) TAI Higgsfield-kuvat, jotka lisään kansioon assets/.
+    Kysy, kumpi. Ei placeholder-gradientteja.
+  - Näkymät: 1) aloitus (hero, yksi CTA), 2) lyöntineuvo (syöte ylhäällä, tulos
+    isona, väyläkartta ylhäältä: lentorata, este, tähtäys, tuuli), 3) bägi ja
+    oppiminen.
+  - Animaatiot vain tarkoituksellisesti, ja prefers-reduced-motion huomioidaan.
+  - Saavutettavuus: näppäimistö, ruudunlukija-labelit, kontrasti AA.
+
+  TEKNIIKKA: Python + FastAPI + SQLite + pytest, uv. Frontend HTML/CSS/JS ilman
+  build-vaihetta. Claude API virallisella anthropic-SDK:lla.
+
+  TIETOTURVA: avaimet vain .env-tiedostossa (gitignore), syötteiden validointi
+  palvelimella, käyttäjän tekstiä ei innerHTML:ään, LLM:n JSON validoidaan
+  skeemaa vasten.
+
+  LAADUN TARKISTUS ennen kuin sanot "valmis":
+  1. Aja testit.
+  2. Aja vähintään 5 realistista skenaariota API:n kautta ja tarkista luvut.
+  3. Ota kuvakaappaukset mobiili- (390 px) ja desktop-koossa ja katso ne itse.
+  4. Listaa, mitä et tarkistanut ja mitkä oletukset minun pitää hyväksyä.
+  Commitoi järkevissä paloissa. Älä pushaa GitHubiin ilman lupaani.
+```
+
+### Kehotteet #2–#3
+
+- Claude kysyi 4 tarkentavaa kysymystä. Vastaukset:
+  - kuvat Unsplashista
+  - puhe selaimen puheentunnistuksella
+  - bägissä valmis oletussetti
+  - sovellusta ajetaan paikallisesti ja lähiverkossa
+- Claude ehdotti suunnitelman, jossa oli arkkitehtuuri, API, laskentatarkennukset ja työjärjestys. Kehote: `hyväksyn`
+- Kesken työn: `ja pushaa vaan githubiin sit jokanen commit`. Tämä kumosi briefin kiellon pushata ilman lupaa. Claude ei saanut tunnuksia luettua, joten etärepon yhdistäminen tehtiin käsin.
+
+### Tulos
+
+- Testit kirjoitettiin ja commitoitiin punaisina ennen toteutusta. Lopuksi 211 testiä meni läpi.
+- Claude korjasi yhden oman testivirheensä: tyynen sään testin yläraja oli 210 m, vaikka väylältä pisin sallittu maila on 3-puu (190 m).
+- Kuusi skenaariota API:n kautta täsmäsi käsin laskettuihin lukuihin. Ajo löysi kaksi virhettä:
+  - lyhyempää vaihtoehtomailaa ei tarjottu, kun linjalla oli este
+  - selityksen säätöluettelosta puuttui "ja"
+- Kuvakaappauksista löytyi ja korjattiin:
+  - mobiilissa sivu vuoti vaakasuunnassa noin 40 px yli
+  - desktopin otsikko ei ollut luettava kuvan päällä
+  - tuulikellon kohteet olivat 44 px eivätkä vaaditut 48 px
+  - kartan tuulimerkki peitti esteen tekstin
+
+### Kriittinen arvio
+
+Claude raportoi työn valmiiksi ja tarkistetuksi, mutta myöhempi käsin testaus löysi vakavampia ongelmia: väärän mailan näkyminen 7 s ajan, keksityt korkeuserot ja sotkuisen UI:n (ks. seuraavat kierrokset). Agentin oma laaduntarkistus löysi pinnalliset virheet mutta ei käyttötilanteen ongelmia.
+
+## Kierros 2: tekoälytoimittajan vaihto ja Unsplash API (commitit 6b8fad7, 0a8d211)
+
+### Kehotteet #4–#5
+
+- `[kuvakaappaus] nyt on lisätty unsplashi ja openai api` (avaimet lisättiin itse `.env`-tiedostoon)
+- Claude huomasi ristiriidan: briefin mukaan tekoäly toimii Claude API:lla, mutta `.env`-tiedostossa oli OpenAI-avain. Se kysyi, mitä tehdään. Valinta: **Vaihdetaan OpenAI:hin**. Tuoteomistaja päätti tämän, koska käytössä oli OpenAI-avain.
+- `hyväksyn` (paikalliset varakuvat, Unsplash-sovelluksen nimi kuvaajien linkeissä, OpenAI:n kustannukset)
+
+### Tulos
+
+- LLM-kerros toteutettiin OpenAI Responses API:lla (`gpt-5.4-mini`), ja Anthropic SDK poistettiin.
+- Jäsentimen eval oikealla API:lla: 10/10. Kutsu kesti keskimäärin noin 2,2 s.
+- **Hallusinaatio ja kielivirheet ensimmäisellä ajolla:** malli kirjoitti selityksiin englantia ("centeriä", "low-riski") ja sekoitti tuulen kellosuunnan nopeuteen ("vastatuuli 12"). Korjattiin kolmella tavalla:
+  - mallille annetaan suomenkieliset faktat raakadatan sijaan
+  - ohjetta tarkennettiin
+  - tarkistin hylkää englanninkieliset arvot
+- Claude oli luvannut käyttää paikallisia kuvia. Luettuaan Unsplashin API-ohjeen se korjasi suunnitelmaa: API:n kautta haetut kuvat näytetään hotlinkattuina Unsplashin osoitteista, latauksesta ilmoitetaan Unsplashille ja paikalliset kuvat jäävät varalle.
+
+### Kehote #6
+
+- `[kuvakaappaus] miks safarissa tulee about blank mut toimii kyl niiku vscode`
+- Claude antoi ensin väärän diagnoosin: se luuli, ettei palvelin ollut käynnissä. Myöhemmin se korjasi väitteensä itse: haku erotteli isot ja pienet kirjaimet, eikä siksi löytänyt käynnissä olevaa prosessia. Todellinen syy oli, että Safari avautui VS Codesta ilman osoitetta.
 
 ---
 
-## Kierros: bugikorjaukset ja UI:n yksinkertaistus
+## Kierros 3: bugikorjaukset ja UI:n yksinkertaistus
 
 ### Havainnot ennen kehotetta (käsin testaamalla ja mittaamalla)
 
@@ -156,7 +284,7 @@ Jäljelle jäävä 1,5–2 s on kokonaan OpenAI-jäsennystä. Sen ajan vanha tul
 
 ---
 
-## Kierros: erillinen koodikatselmointi subagentilla
+## Kierros 4: erillinen koodikatselmointi subagentilla ja korjaukset
 
 Riippumaton katselmointi Claude Coden subagentilla: uusi agentti ilman toteutuksen kontekstia, vain lukuoikeus, ei LLM-kutsuja. Katselmoinnin kohde oli viimeisin commit.
 
@@ -225,7 +353,33 @@ kunnossa, sano se.
 - Kolme vakavinta löydöstä toistettiin itse ajamalla. Koodia lukemalla tehdyt löydökset (5, 7–10) ovat päätelmiä, ei varmistettuja bugeja.
 ### Korjauskierros (commitit bd2df89 ja 6a930d4)
 
-Korjauskehote antoi löydökset 1–11 toteuttavalle agentille. Sen tulos:
+#### Kehote
+
+```
+Erillinen koodikatselmointi löysi nämä. Korjaa testit ensin, commit omana palanaan:
+1. app/explain.py is_consistent: aja teksti words_to_digits-funktion läpi ennen
+   lukutarkistusta, hylkää mailaslangi/-sanat (seiska, kasi, ysi, puttari, wedge...)
+   ja mailat joita tuloksessa ei ole, ja vaadi että mainittu suunta (vasen/oikea)
+   ja layup vastaavat aim.direction- ja strategy-kenttiä.
+2. Pelimatka voi olla negatiivinen (10 m, korkeusero −60 → −50) tai yli 400 m,
+   jolloin /api/shots antaa 422. Validoi ShotInput (korkeusero ei suurempi kuin
+   matka), rajaa pelimatka ≥ 0, korjaa plays_like_m-raja ja lisää se errors.LABELS-sanakirjaan.
+3. Layup-kohde voi ylittää mailan kannon (300 m, este 250–270 → layup 240 m
+   3-puulla, joka kantaa 190). Käytä kohteena mailan kantoa tai merkitse
+   short_of_target, lisää huomio ja nosta riskiä.
+4. parsing.py: LLM-luvun etumerkin pitää vastata elevation_dir-kenttää. Nolla
+   hyväksytään vain, jos tekstissä on "tyyni" tai "0". Vertaa lie- ja wind_clock-kenttiä
+   sääntöjäsentimeen ja merkitse erot tarkistettaviksi.
+5. Pyyntöraja LLM-reiteille (esim. 30/min/IP) ja oletushostiksi 127.0.0.1.
+6. Pienet: väli "3-5 m/s" ei ole este, docstring vastaamaan koodia, tyhjän bägin
+   suoja, /api/docs pois oletuksena.
+Aja testit ja eval, ja listaa mitä et tarkistanut.
+
+Lopuksi: anna yhteenveto taulukkona (löydös → korjaus → testi joka sen todentaa), ja aja katselmoinnin esimerkit uudelleen näyttääksesi,
+että ne eivät enää toistu.
+```
+
+#### Tulos
 
 | Löydös | Korjaus |
 |---|---|
@@ -284,6 +438,4 @@ Testit kirjoitettiin ensin, ja ne kaatuivat ennen korjausta. Rajoitus jää voim
 
 ## Lisättävä myöhemmin
 
-- [ ] Aiemmat kehotteet (#1–#n) ja niiden virheet.
-- [ ] Korjauskehote sanasta sanaan katselmointikierrokseen (kopioi lähettämäsi versio).
 - [ ] Yhteenveto raporttiin: mitä tekoäly teki hyvin, missä ihminen oli välttämätön.
