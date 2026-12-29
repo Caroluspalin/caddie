@@ -6,14 +6,16 @@ väljiä mutta realistisia: harrastajan lyönti kentällä, ei laukaisulaskenta.
 
 from __future__ import annotations
 
-from typing import Literal
+import re
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
 Lie = Literal["tee", "fairway", "rough", "bunker"]
 Strategy = Literal["direct", "layup"]
 Risk = Literal["low", "medium", "high"]
 ShotResult = Literal["short", "good", "long"]
+ClubKind = Literal["driver", "wood", "hybrid", "iron", "wedge"]
 
 LIE_LABELS: dict[str, str] = {
     "tee": "Tii",
@@ -83,7 +85,9 @@ class ShotInput(BaseModel):
 class Club(BaseModel):
     id: str
     label: str
+    kind: ClubKind
     carry_m: int
+    spread_m: int | None = None  # kannon keskihajonta, kun mitattuja lyöntejä on vähintään 5
 
 
 class Adjustment(BaseModel):
@@ -123,6 +127,7 @@ class Advice(BaseModel):
     short_of_target: bool = False
     partial_swing: bool = False
     hazard_margin_m: int | None = None
+    hazard_pct: int | None = None  # osuus lyönneistä, joka jää esteeseen (vain, jos hajonta on mitattu)
     wind: WindComponents
     alternatives: list[Option]
     notes: list[str]
@@ -160,19 +165,48 @@ class ShotFeedback(BaseModel):
     plays_like_m: int | None = Field(default=None, ge=LIMITS["plays_like_m"][0], le=LIMITS["plays_like_m"][1])
 
 
-class CarryUpdate(BaseModel):
+def _clean_label(v: str) -> str:
+    v = " ".join(v.split())
+    if not re.search(r"[^\W\d_]|\d°", v) or not v.isprintable():
+        raise ValueError("Anna mailalle nimi, esimerkiksi 7-rauta tai 52°.")
+    return v
+
+
+ClubLabel = Annotated[str, Field(min_length=1, max_length=20), AfterValidator(_clean_label)]
+Carry = Annotated[int, Field(ge=LIMITS["carry_m"][0], le=LIMITS["carry_m"][1])]
+
+
+class ClubCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    carry_m: int = Field(ge=LIMITS["carry_m"][0], le=LIMITS["carry_m"][1])
+    label: ClubLabel
+    kind: ClubKind
+    carry_m: Carry
 
 
-class ClubStats(BaseModel):
-    id: str
-    label: str
-    carry_m: int
-    shots: int  # lyönnit viimeisimmän kalibroinnin jälkeen
-    short: int
-    good: int
-    long: int
+class ClubUpdate(BaseModel):
+    """Vain annetut kentät muuttuvat."""
+
+    model_config = ConfigDict(extra="forbid")
+    label: ClubLabel | None = None
+    kind: ClubKind | None = None
+    carry_m: Carry | None = None
+
+
+class CarriesAdd(BaseModel):
+    """Mitatut kannot tyynellä ja tasaisella, esimerkiksi TrackManista."""
+
+    model_config = ConfigDict(extra="forbid")
+    carries: list[Carry] = Field(min_length=1, max_length=50)
+
+
+class ClubStats(Club):
+    shots: int = 0  # palaute viimeisimmän kalibroinnin jälkeen
+    short: int = 0
+    good: int = 0
+    long: int = 0
+    measured: int = 0  # mitatut kannot, enintään 20 viimeisintä
+    measured_new: int = 0  # näistä viimeisimmän kalibroinnin jälkeen
+    measured_m: int | None = None  # mitattujen mediaani
 
 
 class Suggestion(BaseModel):

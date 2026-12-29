@@ -8,21 +8,18 @@ CADDIE_DOCS=1 (avaa /api/docs).
 
 from __future__ import annotations
 
-import html
 import ipaddress
-import json
 import logging
 import os
-import re
 import threading
 import time
 from collections import OrderedDict, deque
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import engine, explain, parsing
@@ -30,9 +27,11 @@ from .errors import translate
 from .llm import get_llm
 from .models import (
     AdviceResponse,
-    CarryUpdate,
+    CarriesAdd,
     Club,
+    ClubCreate,
     ClubStats,
+    ClubUpdate,
     Explanation,
     ParseRequest,
     ParseResponse,
@@ -40,39 +39,15 @@ from .models import (
     ShotInput,
     Suggestion,
 )
-from .store import Store
+from .store import MAX_CLUBS, Store
 
 ROOT = Path(__file__).resolve().parent.parent
 log = logging.getLogger("caddie")
 _UNSET = object()
 
-# Kuva (vain aloitussivulla): Unsplash API -ohjeen mukaan hotlinkattuina (assets/photos.json, ks. scripts/fetch_photos.py).
-# Jos tiedostoa ei ole, käytetään paikallisia kuvia ja käsin kirjattuja tekijätietoja.
-_UTM = "?utm_source=caddie&utm_medium=referral"
-FALLBACK_PHOTOS = {
-    "hero": {"src": "/assets/img/hero-fairway-800.jpg", "src_large": "/assets/img/hero-fairway-1600.jpg",
-             "fallback": "/assets/img/hero-fairway-800.jpg", "alt": "Tyhjä väylä illan valossa, mäntyjä molemmin puolin.",
-             "photographer": "Bryce Wendler", "profile": "https://unsplash.com/@bgwendler" + _UTM},
-}
-for _p in FALLBACK_PHOTOS.values():
-    _p["unsplash"] = "https://unsplash.com/" + _UTM
-
-
-def render_index(photos_path: Path) -> str:
-    photos = {k: dict(v) for k, v in FALLBACK_PHOTOS.items()}
-    try:
-        loaded = json.loads(photos_path.read_text(encoding="utf-8"))
-        for slot in photos:
-            photos[slot].update({k: str(v) for k, v in loaded.get(slot, {}).items()})
-    except (OSError, ValueError):
-        log.info("photos.json puuttuu tai on virheellinen, käytetään paikallisia kuvia")
-    page = (ROOT / "static" / "index.html").read_text(encoding="utf-8")
-
-    def token(m: re.Match) -> str:
-        slot, field = m.group(1), m.group(2)
-        return html.escape(photos[slot][field], quote=True)
-
-    return re.sub(r"\{\{(hero)\.(\w+)\}\}", token, page)
+BAG_COOKIE = "caddie_bag"
+BAG_COOKIE_MAX_AGE = 400 * 24 * 3600  # selainten yläraja
+NEW_BAGS_PER_HOUR = 20  # per IP, ettei kantaa voi täyttää tyhjillä bägeillä
 
 
 class RateLimiter:
@@ -129,8 +104,7 @@ class RateLimiter:
 LLM_ROUTES = {"/api/parse", "/api/explain"}
 
 
-def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None = None,
-               rate_limit: int | None = None) -> FastAPI:
+def create_app(db_path: str | None = None, llm=_UNSET, rate_limit: int | None = None) -> FastAPI:
     if llm is _UNSET:
         load_dotenv(ROOT / ".env")
         logging.basicConfig(level=logging.INFO)
@@ -140,8 +114,12 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
     app = FastAPI(title="Caddie", docs_url="/api/docs" if docs else None,
                   openapi_url="/api/openapi.json" if docs else None, redoc_url=None)
     limiter = RateLimiter(rate_limit or int(os.environ.get("CADDIE_RATE_LIMIT", "30")))
+    new_bags = RateLimiter(NEW_BAGS_PER_HOUR, window_s=3600)
     app.state.store = store
     app.state.llm = llm
+
+    def _host(request: Request) -> str:
+        return request.client.host if request.client else "?"
 
     @app.middleware("http")
     async def _csrf_guard(request: Request, call_next):
@@ -151,7 +129,7 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
             if request.headers.get("x-caddie") != "1":
                 return JSONResponse(status_code=403, content={"error": "Pyyntö estettiin.", "fields": []})
         # Tekoälyä kutsuvat reitit maksavat: pyyntöraja per IP.
-        if request.url.path in LLM_ROUTES and not limiter.allow(request.client.host if request.client else "?"):
+        if request.url.path in LLM_ROUTES and not limiter.allow(_host(request)):
             return JSONResponse(status_code=429, headers={"Retry-After": "60"},
                                 content={"error": "Liikaa pyyntöjä. Odota hetki ja yritä uudelleen.", "fields": []})
         return await call_next(request)
@@ -180,17 +158,17 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
         return {"ok": True, "llm": llm is not None}
 
     @app.post("/api/advice", response_model=AdviceResponse)
-    def advice(shot: ShotInput):
+    def advice(shot: ShotInput, request: Request):
         # Deterministinen ja nopea: ei koskaan odota LLM:ää. Sääntöteksti tulee heti mukana.
-        a = engine.advise(shot, store.bag())
+        a = engine.advise(shot, store.bag(_bag(request)))
         rules = Explanation(text=explain.rules_text(shot, a), source="rules")
         return AdviceResponse(input=shot, advice=a, explanation=rules)
 
     @app.post("/api/explain", response_model=Explanation)
-    def explain_shot(shot: ShotInput):
+    def explain_shot(shot: ShotInput, request: Request):
         # Hidas polku (LLM, enintään aikakatkaisun verran). Neuvo lasketaan uudelleen samoilla
         # syötteillä, joten selitys koskee täsmälleen samaa tulosta kuin /api/advice.
-        a = engine.advise(shot, store.bag())
+        a = engine.advise(shot, store.bag(_bag(request)))
         return explain.explain(shot, a, llm)
 
     @app.post("/api/parse", response_model=ParseResponse)
@@ -200,47 +178,91 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
         except parsing.ParseError as exc:
             return JSONResponse(status_code=422, content={"error": str(exc), "fields": [{"field": "text", "message": str(exc)}]})
 
-    @app.get("/api/bag", response_model=list[Club])
-    def bag():
-        return store.bag()
+    # --- Bägi: jokaisella selaimella omansa (ks. store.py) --------------------------------
 
-    @app.get("/api/bag/stats", response_model=list[ClubStats])
-    def bag_stats():
-        return store.stats()
+    def _bag(request: Request) -> int | None:
+        return store.find_bag(request.cookies.get(BAG_COOKIE))
 
-    def _require_club(club_id: str):
-        if not store.has_club(club_id):
+    def _own_bag(request: Request, response: Response) -> int:
+        """Bägi, jota saa muuttaa. Kutsutaan vasta, kun pyyntö on muuten hyväksytty:
+        virhevastauksessa eväste ei menisi perille ja bägi jäisi orvoksi."""
+        token = request.cookies.get(BAG_COOKIE)
+        if store.owns_bag(token):
+            return store.find_bag(token)
+        if not new_bags.allow(_host(request)):
+            raise HTTPException(429, "Liikaa uusia bägejä. Yritä myöhemmin uudelleen.")
+        bag_id, token = store.create_bag()
+        response.set_cookie(BAG_COOKIE, token, max_age=BAG_COOKIE_MAX_AGE, httponly=True,
+                            samesite="lax", secure=request.url.scheme == "https")
+        return bag_id
+
+    def _require_club(request: Request, club_id: str) -> None:
+        if store.club(_bag(request), club_id) is None:
             raise HTTPException(404, "Mailaa ei löydy bägistä.")
 
-    @app.put("/api/bag/{club_id}", response_model=Club)
-    def update_club(club_id: str, body: CarryUpdate):
-        _require_club(club_id)
-        store.set_carry(club_id, body.carry_m)
-        return next(c for c in store.bag() if c.id == club_id)
+    @app.get("/api/bag", response_model=list[Club])
+    def bag(request: Request):
+        return store.bag(_bag(request))
 
-    @app.post("/api/shots", status_code=201)
-    def add_shot(body: ShotFeedback):
-        _require_club(body.club_id)
-        store.add_shot(body.club_id, body.result, body.plays_like_m)
-        sugg = next((s for s in store.suggestions() if s.club_id == body.club_id), None)
+    @app.get("/api/bag/stats", response_model=list[ClubStats])
+    def bag_stats(request: Request):
+        return store.stats(_bag(request))
+
+    @app.post("/api/bag", response_model=Club, status_code=201)
+    def add_club(body: ClubCreate, request: Request, response: Response):
+        if len(store.bag(_bag(request))) >= MAX_CLUBS:
+            raise HTTPException(409, f"Bägiin mahtuu enintään {MAX_CLUBS} mailaa.")
+        bag_id = _own_bag(request, response)
+        return store.club(bag_id, store.add_club(bag_id, body.label, body.kind, body.carry_m))
+
+    @app.put("/api/bag/{club_id}", response_model=Club)
+    def update_club(club_id: str, body: ClubUpdate, request: Request, response: Response):
+        _require_club(request, club_id)
+        bag_id = _own_bag(request, response)
+        store.update_club(bag_id, club_id, label=body.label, kind=body.kind, carry_m=body.carry_m)
+        return store.club(bag_id, club_id)
+
+    @app.delete("/api/bag/{club_id}")
+    def delete_club(club_id: str, request: Request, response: Response):
+        _require_club(request, club_id)
+        if len(store.bag(_bag(request))) == 1:
+            raise HTTPException(409, "Bägissä täytyy olla vähintään yksi maila.")
+        store.delete_club(_own_bag(request, response), club_id)
+        return {"ok": True}
+
+    def _suggestion_for(bag_id: int, club_id: str) -> dict:
+        sugg = next((s for s in store.suggestions(bag_id) if s.club_id == club_id), None)
         return {"ok": True, "suggestion": sugg.model_dump() if sugg else None}
 
+    @app.post("/api/bag/{club_id}/carries", status_code=201)
+    def add_carries(club_id: str, body: CarriesAdd, request: Request, response: Response):
+        _require_club(request, club_id)
+        bag_id = _own_bag(request, response)
+        store.add_carries(bag_id, club_id, body.carries)
+        return _suggestion_for(bag_id, club_id)
+
+    @app.post("/api/shots", status_code=201)
+    def add_shot(body: ShotFeedback, request: Request, response: Response):
+        _require_club(request, body.club_id)
+        bag_id = _own_bag(request, response)
+        store.add_shot(bag_id, body.club_id, body.result, body.plays_like_m)
+        return _suggestion_for(bag_id, body.club_id)
+
     @app.get("/api/suggestions", response_model=list[Suggestion])
-    def suggestions():
-        return store.suggestions()
+    def suggestions(request: Request):
+        return store.suggestions(_bag(request))
 
     @app.post("/api/suggestions/{club_id}/accept", response_model=Suggestion)
-    def accept(club_id: str):
-        _require_club(club_id)
-        sugg = store.accept(club_id)
-        if sugg is None:
+    def accept(club_id: str, request: Request, response: Response):
+        _require_club(request, club_id)
+        if not any(s.club_id == club_id for s in store.suggestions(_bag(request))):
             raise HTTPException(404, "Tälle mailalle ei ole ehdotusta.")
-        return sugg
+        return store.accept(_own_bag(request, response), club_id)
 
     @app.post("/api/suggestions/{club_id}/dismiss")
-    def dismiss(club_id: str):
-        _require_club(club_id)
-        store.dismiss(club_id)
+    def dismiss(club_id: str, request: Request, response: Response):
+        _require_club(request, club_id)
+        store.dismiss(_own_bag(request, response), club_id)
         return {"ok": True}
 
     # --- Frontend ------------------------------------------------------------------------
@@ -251,11 +273,9 @@ def create_app(db_path: str | None = None, llm=_UNSET, photos_path: str | None =
     def manifest():
         return FileResponse(ROOT / "static" / "manifest.webmanifest", media_type="application/manifest+json")
 
-    photos_file = Path(photos_path) if photos_path else ROOT / "assets" / "photos.json"
-
     @app.get("/", include_in_schema=False)
     def index():
-        return HTMLResponse(render_index(photos_file))
+        return FileResponse(ROOT / "static" / "index.html", media_type="text/html")
 
     return app
 

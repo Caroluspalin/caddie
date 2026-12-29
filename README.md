@@ -7,12 +7,10 @@ and it works out the plays-like distance, picks a club from your own bag, and gi
 risk and two alternatives. The distance and club maths is deterministic Python; an OpenAI model
 only reads the sentence and words the explanation, and the app also runs without it.
 
-![Demo: a shot is described in Finnish, Caddie picks a 4-hybrid, shows why, and after the shot is marked long suggests a new distance for the club](docs/demo.gif)
+![Demo: a shot is described in Finnish, Caddie picks a club and shows why, and measured carries update the club in the bag](docs/demo.gif)
 
-Recorded in rule-based mode without an API key, on a temporary database pre-filled with four
-earlier "long" 4-hybrid shots, so that the fifth one produces a suggestion. The UI is in Finnish:
-*Tulkitse* = interpret, *Näytä miksi* = show why, *Lyhyt / Hyvä / Pitkä* = short / good / long,
-*Bägi* = bag.
+Recorded in rule-based mode without an API key. The UI is in Finnish: *Kerro lyönti* = describe the
+shot, *Pelaa* = plays like, *Miksi?* = why, *Merkkaa lyönti* = log the shot, *Bägi* = bag.
 
 Quick start (needs [uv](https://docs.astral.sh/uv/), no API key), then open http://127.0.0.1:8000:
 
@@ -40,7 +38,7 @@ The model (`gpt-5.4-mini` by default) has two jobs:
   not in the sentence, the rule-based parser reads the sentence instead. Other unsupported numbers
   are dropped: a wind speed is then taken from a strength word if there is one, and otherwise the
   field is flagged for you to check.
-- The app shows its interpretation as one line next to the result. Tap it to correct any value.
+- The interpretation fills the distance and the four tiles under the result. Tap one to correct it.
 
 **2. Explain the finished result in 2–3 sentences** ([`app/explain.py`](app/explain.py))
 
@@ -55,7 +53,7 @@ So a model mistake cannot change how the club is calculated. It can still affect
 - **A misread sentence gives the engine wrong input.** The number check does not know whether a
   number went into the right field. The wind strength word ("strong", "light") and the wind
   direction and lie are the model's reading; direction and lie are flagged only when the rule
-  parser also finds them and disagrees. Check the interpretation line.
+  parser also finds them and disagrees. Check the tiles.
 - **The explanation check is not a proof.** It works on allowed numbers and club names, so a
   sentence that uses an allowed one in the wrong role, for example naming an alternative club as
   the pick, would pass. The club shown in large type always comes from the engine.
@@ -81,7 +79,7 @@ flowchart TD
     K -- no --> M
 ```
 
-The result is shown before the explanation is requested, so a slow model call does not delay the club.
+The explanation is requested only when you open *Miksi?*, so a slow model call never delays the club.
 
 ## Worked example
 
@@ -108,16 +106,31 @@ Input, with the default bag:
 A 165 m club for 167 m is intended: the engine accepts the shortest club that carries at least the
 plays-like distance minus 3 m.
 
-## Learning bag
+## Your own bag
 
-After each shot you can mark it short, good or long. Once a club has at least 5 marked shots,
-Caddie suggests `current + 5 m × (long − short) / shots` over the last 20, if that changes the
-distance by at least 3 m; nothing changes until you accept ([`app/store.py`](app/store.py)).
+You can add, rename and remove clubs. There is no login: the first change creates a bag for that
+browser, identified by a random token in an HttpOnly cookie. Only a hash of the token is stored
+([`app/store.py`](app/store.py)). Clearing cookies loses the bag, and it cannot yet be moved to
+another device.
+
+A club distance is updated in two ways, and nothing changes until you accept the suggestion:
+
+- **Measured carries** (for example from TrackMan): after 5 new ones Caddie suggests the median of
+  the last 20, so one bad strike does not drag the number down.
+- **Short / good / long** after a shot: after 5 marked shots it suggests
+  `current + 5 m × (long − short) / shots` over the last 20.
+
+A suggestion is shown only if it changes the distance by at least 3 m.
+
+With 5 or more measured carries Caddie also knows the club's spread (standard deviation). For a shot
+with a hazard it then estimates how many of your shots would carry into it, assuming a normal
+distribution. From 10 % the risk is medium and from 25 % high. The spread does not change the club,
+and without measurements no percentage is shown.
 
 ## Tests and evaluation
 
 ```bash
-uv run pytest                                  # 268 tests, no real API calls
+uv run pytest                                  # 289 tests, no real API calls
 uv run python scripts/eval_parser.py           # parser eval table
 ```
 
@@ -154,19 +167,18 @@ Wi-Fi. Do this only on a network you trust, because there is no login.
 | `app/parsing.py` | Rule-based parser and model parser |
 | `app/explain.py` | Explanation and its checker |
 | `app/llm.py` | OpenAI wrapper (6 s timeout, no retries) |
-| `app/store.py` | SQLite: bag, shots, suggestions |
+| `app/store.py` | SQLite: bags, shots, measured carries, suggestions |
 | `app/main.py` | FastAPI routes, error messages, CSRF header, rate limit |
 | `static/` | Frontend without a build step |
 | `tests/` | pytest suite |
-| `qa/` | Scenario check, screenshot script, before and after screenshots |
+| `qa/` | Scenario check, browser walkthrough with screenshots, and pictures of earlier versions |
 
-Photos are from Unsplash and the fonts are under the SIL Open Font License; credits are in
-[`assets/CREDITS.md`](assets/CREDITS.md).
+The font is under the SIL Open Font License, see [`assets/CREDITS.md`](assets/CREDITS.md).
 
 ## Known limitations
 
-- No login and one bag per server: everyone who uses the same server shares the clubs and shots.
-  That is why there is no public demo yet.
+- No login: a bag lives in one browser and is lost with its cookies.
+- The spread covers carry distance only, not left and right.
 - The interface, the parser and the explanations are Finnish only.
 - Speech input uses the browser's speech recognition. It needs a browser that has it, and https or
   localhost, so it does not work on a plain LAN address.

@@ -1,13 +1,6 @@
-/* Caddie: yardage book eli golfarin taskuvihko.
-   Paperi, yksi mustevihreä kaikkiin viivoihin ja tekstiin, harmaa toissijaiseen tekstiin.
-   Keltainen vain lippuun ja yhteen pääpainikkeeseen. Ei täytettyjä vihreitä alueita, ei varjoja. */
+/* Caddie: valkoinen pohja ja yksi vihreä. Vihreä täyttö vain vastauksella ja pääpainikkeella.
+   Yksi asia ruudulla kerrallaan, tarkemmat tiedot avautuvat alhaalta. */
 
-@font-face {
-  font-family: "Fraunces";
-  src: url("/assets/fonts/fraunces-latin.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
 @font-face {
   font-family: "Instrument Sans";
   src: url("/assets/fonts/instrument-sans-latin.woff2") format("woff2");
@@ -16,370 +9,189 @@
 }
 
 :root {
-  --paper: #F6F5EF;   /* vihon paperi */
-  --ink: #0D3B2E;     /* muste: kaikki teksti ja viivat, 11,4:1 */
-  --muted: #5E625D;   /* toissijainen teksti, 5,7:1 */
-  --flag: #F2C230;    /* lippu ja yksi pääpainike */
-  --alert: #8C2A1B;   /* vain virheet, 7,8:1 */
-  --line: 1px solid var(--ink);
-  --dots: 1px dotted var(--ink);
-
-  --serif: "Fraunces", "Iowan Old Style", Georgia, serif;
-  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  --tap: 48px;
-  --radius: 6px;
-  --gutter: clamp(16px, 4vw, 32px);
+  --white: #FFFFFF;
+  --green: #0A7A3D;   /* valkoinen teksti päällä 5,4:1 */
+  --tint: #EFF7F2;    /* painettavien pohjien haalea vihreä */
+  --ink: #12241A;
+  --muted: #56655C;
+  --line: #DCE7E0;
+  --alert: #B3261E;   /* vain virheet ja poisto */
+  --radius: 16px;
+  --tabs: 60px;
   color-scheme: light;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
-  margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font: 400 17px/1.5 var(--sans);
+  margin: 0; background: var(--white); color: var(--ink);
+  font: 400 17px/1.4 "Instrument Sans", system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
 }
-img { max-width: 100%; display: block; }
-a { color: inherit; }
+h1, h2, p, ul, dl, dd, figure { margin: 0; padding: 0; }
+ul { list-style: none; }
+h1 { font-size: 1.75rem; line-height: 1.2; }
+h2 { font-size: 1.375rem; line-height: 1.2; }
+h1, h2 { font-weight: 700; }
+h2:focus, main:focus { outline: none; }
 button, input, textarea { font: inherit; color: inherit; }
-[hidden] { display: none !important; }
-
+button { cursor: pointer; touch-action: manipulation; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 .visually-hidden {
-  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap;
 }
-.skip {
-  position: absolute; left: 8px; top: -60px; z-index: 10;
-  background: var(--paper); color: var(--ink); border: 2px solid var(--ink);
-  padding: 12px 16px; border-radius: var(--radius);
+
+.view {
+  display: grid; gap: 14px; max-width: 460px; margin: 0 auto;
+  padding: max(16px, env(safe-area-inset-top)) 16px calc(var(--tabs) + env(safe-area-inset-bottom) + 20px);
 }
-.skip:focus { top: 8px; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.error { color: var(--alert); font-weight: 600; }
+.hint { color: var(--muted); font-size: .9375rem; }
 
-:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-
-/* --- Typografia ------------------------------------------------------------------- */
-.wordmark {
-  font: 600 1.25rem/1 var(--serif);
-  font-variation-settings: "opsz" 36;
-  letter-spacing: 0.01em;
-  margin: 0;
-  text-decoration: none;
-}
-.h1 { font: 600 2.25rem/1.05 var(--serif); font-variation-settings: "opsz" 96; margin: 0; }
-.h3 { font: 600 1.125rem/1.25 var(--serif); font-variation-settings: "opsz" 24; margin: 0 0 8px; }
-
-/* --- Painikkeet ------------------------------------------------------------------- */
+/* --- Painikkeet --- */
 .btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-height: var(--tap); padding: 0 20px;
-  border-radius: var(--radius); border: 1.5px solid var(--ink);
-  background: transparent; color: var(--ink);
-  font-weight: 600; font-size: 1.0625rem; text-decoration: none; cursor: pointer;
-  touch-action: manipulation;
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 54px;
+  padding: 0 20px; border-radius: var(--radius); background: var(--green); color: var(--white);
+  font-weight: 600; font-size: 1.0625rem;
 }
-.btn:hover { text-decoration: underline; text-underline-offset: 3px; }
-.btn--primary { background: var(--flag); border-color: var(--ink); min-height: 56px; font-size: 1.125rem; }
-.btn--primary:hover { background: #E8B51C; text-decoration: none; }
-.btn--block { width: 100%; }
-.btn[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
-.icon-btn {
-  width: 56px; height: 56px; flex: none;
-  display: grid; place-items: center;
-  border-radius: var(--radius); border: 1.5px solid var(--ink); background: transparent; cursor: pointer;
-}
-.icon-btn svg { width: 24px; height: 24px; fill: currentColor; }
-.icon-btn[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--ink); }
+.btn--quiet { background: var(--white); color: var(--green); border: 1.5px solid var(--green); }
+.btn--small { width: auto; min-height: 44px; padding: 0 8px; margin-right: -8px; background: none; color: var(--green); }
+.btn--danger { background: none; color: var(--alert); }
+.btn:disabled { opacity: .5; cursor: default; }
 
-/* --- 1. Aloitus (ainoa valokuva) -------------------------------------------------- */
-.home {
-  position: relative; min-height: 100svh;
-  display: flex; flex-direction: column;
-  overflow: hidden;
+/* --- Lyönti --- */
+.tell {
+  display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px;
+  border-radius: 24px; background: var(--tint); color: var(--muted); text-align: left;
 }
-.home__photo, .home__photo img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.home__photo img { object-fit: cover; object-position: 50% 70%; }
-.home__content {
-  position: relative;
-  padding: max(28px, env(safe-area-inset-top)) var(--gutter) 0;
-  max-width: 34rem;
-  display: flex; flex-direction: column; gap: 16px;
-  flex: 1;
-}
-.home__title {
-  font: 600 clamp(2.5rem, 10.5vw, 4.75rem)/1.0 var(--serif);
-  font-variation-settings: "opsz" 144, "SOFT" 30;
-  letter-spacing: -0.015em;
-  margin: 12vh 0 0;
-  text-wrap: balance;
-}
-.home__lede { margin: 0; max-width: 26rem; font-size: 1.125rem; font-weight: 500; text-wrap: pretty; }
-.home .btn--primary { margin-top: auto; margin-bottom: 56px; }
-.credit { font-size: 0.8125rem; color: var(--muted); margin: 8px 0 0; }
-.credit a { text-underline-offset: 2px; }
-.credit--on-photo {
-  position: absolute; right: var(--gutter); bottom: max(12px, env(safe-area-inset-bottom));
-  color: var(--paper); margin: 0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, .6); /* luettavuus kuvan päällä */
-}
+.tell svg { width: 22px; height: 22px; fill: var(--green); }
 
-@media (prefers-reduced-motion: no-preference) {
-  .home__title, .home__lede, .home .btn--primary { animation: rise .7s cubic-bezier(.2, .7, .2, 1) both; }
-  .home__lede { animation-delay: .08s; }
-  .home .btn--primary { animation-delay: .16s; }
+.answer {
+  position: relative; width: 100%; min-height: 192px; padding: 20px; border-radius: 20px;
+  background: var(--green); color: var(--white); text-align: center;
+  display: grid; align-content: center; transition: opacity .15s;
 }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+.answer.is-stale { opacity: .45; }
+.answer span { display: block; }
+.answer .answer__club { font-weight: 700; font-size: clamp(2rem, 14vw, 3.75rem); line-height: 1.05; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.answer .answer__club.is-long { font-size: 2rem; }
+.answer__line { margin-top: 6px; font-size: 1.125rem; font-weight: 500; }
+.answer__warn { margin-top: 6px; font-weight: 600; }
+.answer__more { margin-top: 10px; font-size: .9375rem; text-decoration: underline; text-underline-offset: 3px; }
 
-/* --- Sovelluksen kehys ------------------------------------------------------------ */
-.topbar {
-  position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: max(4px, env(safe-area-inset-top)) var(--gutter) 0;
-  background: var(--paper);
-  border-bottom: var(--line);
-}
-.wordmark--small { font-size: 1.375rem; min-height: var(--tap); display: inline-flex; align-items: center; }
-.tabs { display: flex; gap: 4px; }
-.tabs__link {
-  min-height: 52px; min-width: var(--tap); padding: 0 12px;
-  display: inline-flex; align-items: center; gap: 6px;
-  text-decoration: none; font-weight: 600;
-  border-bottom: 3px solid transparent; margin-bottom: -1px;
-}
-.tabs__link[aria-current="page"] { border-bottom-color: var(--ink); }
-.tabs__badge {
-  min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px;
-  border: 1.5px solid var(--ink); font-size: 0.8125rem;
-  display: inline-grid; place-items: center;
-}
-main:focus { outline: none; }
-
-/* --- 2. Lyöntineuvo: yksi palsta --------------------------------------------------- */
-.advice {
-  display: grid; gap: 16px;
-  grid-template-columns: minmax(0, 1fr);
-  padding: 20px var(--gutter) 48px;
-  max-width: 640px; margin: 0 auto;
-}
-
-.ask__label { display: block; font-weight: 600; margin-bottom: 8px; }
-.ask__text {
-  display: block; width: 100%; min-height: 96px; resize: vertical;
-  padding: 12px 14px; border-radius: var(--radius);
-  border: 1.5px solid var(--ink); background: #fff;
-  font-size: 1.1875rem; line-height: 1.4;
-}
-.ask__text::placeholder { color: var(--muted); }
-.ask__row { display: flex; gap: 8px; margin-top: 8px; }
-.ask__go { flex: 1; }
-.ask__status { min-height: 1.5em; margin: 8px 0 0; font-size: 0.9375rem; color: var(--muted); }
-.ask__status.is-error { color: var(--alert); font-weight: 600; }
-
-/* Tulkinta yhtenä rivinä. Napautus avaa korjauslomakkeen. */
-.fields { border-top: var(--line); border-bottom: var(--line); }
-.interp {
-  min-height: 56px; display: flex; align-items: center; gap: 12px;
-  cursor: pointer; list-style: none; padding: 8px 0;
-}
-.interp::-webkit-details-marker { display: none; }
-.interp__line { flex: 1; font-weight: 600; font-size: 1.0625rem; }
-.interp__line.is-empty { font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
-.interp__act { color: var(--muted); font-size: 0.9375rem; text-decoration: underline; text-underline-offset: 3px; }
-.fields[open] .interp__act, .interp__line.is-empty + .interp__act { visibility: hidden; }
-.check-tag {
-  display: inline-block; margin-left: 6px; padding: 0 6px;
-  border: 1px solid var(--ink); border-radius: 4px;
-  font-size: 0.8125rem; font-weight: 600; vertical-align: 1px;
-}
-.fields__form { display: grid; gap: 20px; padding: 8px 0 24px; border-top: var(--dots); }
-
-.field { border: 0; margin: 0; padding: 0; min-width: 0; }
-.field > label, .field > legend, .wind__side > label, .hazard__row > label {
-  display: block; font-weight: 600; margin-bottom: 6px; padding: 0;
-}
-.field__hint { margin: 6px 0 0; color: var(--muted); font-size: 0.9375rem; }
-.field__error { margin: 4px 0 0; color: var(--alert); font-weight: 600; font-size: 0.9375rem; }
-.field__error:empty { display: none; }
-
-.stepper { display: flex; align-items: stretch; gap: 6px; }
-.stepper input {
-  width: 5.5ch; flex: 1; min-width: 0; min-height: var(--tap); text-align: center;
-  border: 1.5px solid var(--ink); border-radius: var(--radius); background: #fff;
-  font: 600 1.375rem/1 var(--sans); -moz-appearance: textfield;
-}
-.field--distance .stepper input { font: 600 1.875rem/1 var(--serif); font-variation-settings: "opsz" 72; min-height: 56px; }
-.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; }
-.stepper input[aria-invalid="true"] { border-color: var(--alert); box-shadow: 0 0 0 2px var(--alert); }
-.stepper__unit { align-self: center; color: var(--muted); font-weight: 600; min-width: 1.6em; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .stepper__btn {
-  flex: none; min-width: var(--tap); min-height: var(--tap); padding: 0 8px;
-  border: 1.5px solid var(--ink); border-radius: var(--radius);
-  background: transparent; font-weight: 600; font-size: 1.0625rem; cursor: pointer;
-  touch-action: manipulation;
+  flex: none; width: 56px; height: 56px; border-radius: 50%; background: var(--tint); color: var(--green);
+  font-size: 1.75rem; font-weight: 500; line-height: 1; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.stepper__btn:active { box-shadow: inset 0 0 0 2px var(--ink); }
-.stepper--compact input { flex: 0 1 5.5ch; font-size: 1.25rem; }
+.stepper__value { display: flex; align-items: baseline; justify-content: center; min-width: 0; font-weight: 600; color: var(--muted); }
+.stepper input {
+  padding: 0; border: 0; border-radius: 8px; background: none; text-align: center; color: var(--ink);
+  font-weight: 700; font-size: 2.25rem; line-height: 1.2; margin-right: 4px;
+  -moz-appearance: textfield; appearance: textfield;
+}
+.stepper input::-webkit-inner-spin-button { -webkit-appearance: none; }
+.stepper--big { padding: 4px 0; }
+.stepper--big input { font-size: 3.75rem; letter-spacing: -.02em; }
+.stepper--big .stepper__btn { width: 60px; height: 60px; }
 
-/* Tuulen kellotaulu: valitaan, MISTÄ tuuli tulee. Lyöntisuunta on ylös. */
-.wind { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-.clock {
-  --size: 244px;
-  position: relative; width: var(--size); height: var(--size); flex: none;
-  border-radius: 50%; border: var(--line);
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile {
+  min-height: 72px; padding: 12px 16px; border-radius: var(--radius); border: 1.5px solid var(--line);
+  text-align: left; display: grid; align-content: center; gap: 2px;
 }
-.clock::before { /* lyöntilinja */
-  content: ""; position: absolute; left: 50%; top: 22%; bottom: 22%; width: 1px;
-  background: repeating-linear-gradient(to top, var(--ink) 0 4px, transparent 4px 8px);
+.tile span { color: var(--muted); font-size: .875rem; }
+.tile strong { font-weight: 600; }
+.tile.is-check { border-color: var(--green); background: var(--tint); }
+
+/* --- Alapalkki --- */
+.tabs {
+  position: fixed; inset: auto 0 0; z-index: 5; display: flex; justify-content: center;
+  background: var(--white); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom);
 }
-.clock__center {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  font-size: 0.75rem; text-align: center; color: var(--muted); pointer-events: none; line-height: 1.2;
-  background: var(--paper); padding: 4px 2px;
+.tabs a {
+  position: relative; flex: 0 1 230px; min-height: var(--tabs); display: grid; place-content: center; justify-items: center;
+  gap: 2px; color: var(--muted); text-decoration: none; font-size: .8125rem; font-weight: 600;
 }
+.tabs svg { width: 24px; height: 24px; fill: currentColor; }
+.tabs a[aria-current] { color: var(--green); }
+.tabs__dot { position: absolute; top: 8px; left: calc(50% + 12px); width: 10px; height: 10px; border-radius: 50%; background: var(--green); border: 2px solid var(--white); box-sizing: content-box; }
+
+/* --- Alhaalta avautuva ikkuna --- */
+.sheet {
+  width: 100%; max-width: 460px; max-height: 88dvh; margin: auto auto 0; padding: 0; border: 0;
+  border-radius: 24px 24px 0 0; background: var(--white); color: var(--ink); overflow: auto; overscroll-behavior: contain;
+}
+.sheet::backdrop { background: rgb(18 36 26 / .45); }
+.sheet__box { padding: 14px 20px calc(24px + env(safe-area-inset-bottom)); }
+#sheet-body { display: grid; gap: 18px; padding-top: 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .sheet[open] { animation: up .22s ease-out; }
+}
+@keyframes up { from { transform: translateY(40px); opacity: 0; } }
+@media (min-width: 700px) { .sheet { margin: auto; border-radius: 24px; } }
+
+.field { display: grid; gap: 6px; }
+.field > label, .field > .label { font-weight: 600; }
+.field input:not(.stepper input), .field textarea {
+  width: 100%; min-height: 52px; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--white);
+}
+.field input:not(.stepper input):focus, .field textarea:focus { outline: 2px solid var(--green); outline-offset: 0; }
+.field textarea { min-height: 96px; resize: none; font-size: 1.1875rem; }
+.row { display: flex; gap: 10px; }
+.row > .btn--mic { flex: none; width: 54px; padding: 0; }
+.btn--mic svg { width: 24px; height: 24px; fill: currentColor; }
+.btn--mic[aria-pressed="true"] { background: var(--green); color: var(--white); }
+
+/* Valintalista (lyöntipaikka, tyyppi, miten meni) */
+.choices { display: grid; gap: 8px; border: 0; margin: 0; padding: 0; min-width: 0; }
+.choices--row { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.choices legend { font-weight: 600; padding: 0 0 6px; }
+.choice { position: relative; }
+.choice input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.choice span { display: grid; place-items: center; min-height: 52px; border-radius: 12px; background: var(--tint); font-weight: 600; }
+.choice input:checked + span { background: var(--green); color: var(--white); }
+.choice input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* Tuulen kellotaulu */
+.clock { position: relative; width: 264px; height: 264px; margin: 0 auto; border-radius: 50%; background: var(--tint); }
 .clock__opt { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; }
-.clock__opt input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.clock__opt span {
-  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
-  font-weight: 600; font-size: 0.9375rem; pointer-events: none;
-}
-.clock__opt input:checked + span { box-shadow: inset 0 0 0 2.5px var(--ink); background: var(--paper); font-size: 1.0625rem; }
-.clock__opt input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-.clock__opt input:hover + span { text-decoration: underline; }
-.wind__side { flex: 1; min-width: 210px; }
+.clock__opt input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.clock__opt span { display: grid; place-items: center; height: 100%; border-radius: 50%; }
+.clock__opt span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: #9DBFAB; }
+.clock__opt input:checked + span::before { width: 26px; height: 26px; background: var(--green); }
+.clock__opt input:focus-visible + span { outline: 3px solid var(--ink); }
+.clock__arrow { position: absolute; inset: 72px; pointer-events: none; fill: var(--green); }
+.clock__flag { position: absolute; left: 50%; top: 46px; transform: translateX(-50%); font-size: .8125rem; color: var(--muted); }
+.center { text-align: center; }
 
-.segmented { display: grid; grid-template-columns: repeat(4, 1fr); border: var(--line); border-radius: var(--radius); overflow: hidden; }
-.segmented label { position: relative; }
-.segmented input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-.segmented span {
-  display: grid; place-items: center; min-height: var(--tap); padding: 0 4px;
-  font-weight: 500; font-size: 0.9375rem; text-align: center;
-}
-.segmented label + label span { border-left: var(--line); }
-.segmented input:checked + span { box-shadow: inset 0 0 0 3px var(--ink); font-weight: 700; }
-.segmented input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: -7px; }
-
-.switch { display: flex; align-items: center; gap: 12px; min-height: var(--tap); cursor: pointer; font-weight: 500; }
-.switch input { width: 26px; height: 26px; accent-color: var(--ink); margin: 0; }
-.hazard { display: grid; gap: 12px; margin-top: 8px; padding-left: 14px; border-left: var(--dots); }
-
-/* --- Vastaus ----------------------------------------------------------------------- */
-.answer-wrap { scroll-margin-top: 72px; }
-.answer { display: grid; gap: 16px; transition: opacity .15s; }
-.answer.is-stale { opacity: .3; }
-.answer__head { padding-top: 4px; }
-.answer__strategy { margin: 0; color: var(--muted); font-weight: 600; }
-.answer__club {
-  margin: 0; white-space: nowrap;
-  font: 600 clamp(3.25rem, 17vw, 6.5rem)/1 var(--serif);
-  font-variation-settings: "opsz" 144;
-  letter-spacing: -0.02em;
-}
-.answer__line { margin: 4px 0 0; font-size: 1.25rem; font-weight: 600; }
-.answer__error { color: var(--alert); font-weight: 600; margin: 0; padding: 14px 16px; border: 1.5px solid var(--alert); border-radius: var(--radius); }
-
-@media (prefers-reduced-motion: no-preference) {
-  .answer.is-new .answer__club { animation: rise .3s cubic-bezier(.2, .7, .2, 1) both; }
-}
-
-/* Palaute pienenä rivinä. */
-.feedback { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; border-top: var(--dots); padding-top: 12px; }
-.feedback__q { color: var(--muted); font-weight: 600; margin-right: 4px; }
-.chip {
-  min-height: var(--tap); min-width: 72px; padding: 0 14px;
-  border: 1.5px solid var(--ink); border-radius: var(--radius); background: transparent;
-  font-weight: 600; cursor: pointer; touch-action: manipulation;
-}
-.chip[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
-.chip[aria-pressed="true"]::before { content: "✓ "; }
-.chip:disabled { cursor: default; }
-.chip:disabled:not([aria-pressed="true"]) { color: var(--muted); border-color: var(--muted); }
-.feedback__status { margin: -8px 0 0; font-size: 0.9375rem; }
-.feedback__status:empty { display: none; }
-.feedback__status a { font-weight: 600; }
-
-/* Väyläpiirros */
-.map { margin: 0; border-top: var(--dots); padding-top: 12px; }
-.map svg { width: 100%; height: auto; max-height: 460px; display: block; margin: 0 auto; }
-@media (prefers-reduced-motion: no-preference) {
-  .map .flight { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw .6s ease-out .05s forwards; }
-}
-@keyframes draw { to { stroke-dashoffset: 0; } }
-
-/* Näytä miksi */
-.why { border-top: var(--line); border-bottom: var(--line); }
-.why__summary {
-  min-height: 56px; display: flex; align-items: center; justify-content: space-between;
-  cursor: pointer; list-style: none; font-weight: 600; font-size: 1.0625rem;
-}
-.why__summary::-webkit-details-marker { display: none; }
-.why__summary::after { content: "+"; font: 400 1.5rem/1 var(--sans); }
-.why[open] .why__summary::after { content: "−"; }
-.why__body { display: grid; gap: 20px; padding: 4px 0 20px; }
-
-.ledger { display: grid; grid-template-columns: 1fr auto; margin: 0; font-size: 1.0625rem; }
-.ledger dt, .ledger dd { padding: 8px 0; border-bottom: var(--dots); margin: 0; }
+/* Miksi */
+.ledger { display: grid; grid-template-columns: 1fr auto; }
+.ledger dt, .ledger dd { padding: 9px 0; border-bottom: 1px solid var(--line); }
 .ledger dd { text-align: right; font-weight: 600; }
-.ledger .is-total { border-bottom: 0; border-top: var(--line); font-weight: 700; }
+.ledger .is-total { color: var(--green); font-weight: 700; }
+.notes { display: grid; gap: 6px; }
+.map svg { display: block; width: 100%; max-height: 340px; }
+.alts li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.alts strong { font-weight: 600; }
+.alts span { color: var(--muted); }
 
-.caddie p { margin: 0; }
-#r-explain { font: 400 1.1875rem/1.55 var(--serif); font-variation-settings: "opsz" 18; }
-.caddie__src { margin-top: 6px !important; font-size: 0.8125rem; color: var(--muted); }
+/* Bägi */
+.suggestions:empty { display: none; }
+.suggestions { display: grid; gap: 10px; }
+.suggestions li { padding: 16px; border-radius: var(--radius); background: var(--tint); display: grid; gap: 10px; }
+.suggestions strong { font-size: 1.1875rem; }
+.suggestions .btn { min-height: 48px; }
+.club { width: 100%; min-height: 58px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.club strong { flex: 1; min-width: 0; font-weight: 600; font-size: 1.125rem; overflow-wrap: anywhere; }
+.club small { color: var(--muted); font-size: .9375rem; }
+.club b { font-weight: 700; font-size: 1.25rem; min-width: 4ch; text-align: right; }
 
-.notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
-.notes li { padding-left: 14px; position: relative; }
-.notes li::before { content: "–"; position: absolute; left: 0; }
-.notes:empty { display: none; }
-
-.alts__list { list-style: none; margin: 0; padding: 0; }
-.alts__list li { display: grid; grid-template-columns: 7rem 1fr; gap: 12px; align-items: baseline; padding: 10px 0; border-top: var(--dots); }
-.alt__club { margin: 0; font: 600 1.1875rem/1.2 var(--serif); }
-.alt__kind { display: block; font: 500 0.8125rem/1.3 var(--sans); color: var(--muted); }
-.alt__note { margin: 0; }
-
-/* --- 3. Bägi ---------------------------------------------------------------------- */
-.bag { padding: 20px var(--gutter) 48px; max-width: 640px; margin: 0 auto; }
-.bag__header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.bag__intro { margin: 8px 0 0; color: var(--muted); }
-.bag__status { min-height: 1.5em; margin: 12px 0 0; font-weight: 500; }
-
-.suggestions { margin: 20px 0 0; padding: 14px 16px; border: 1.5px solid var(--ink); border-radius: var(--radius); }
-.suggestions__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
-.sugg__line { margin: 0 0 4px; font-size: 1.125rem; }
-.sugg__line strong { font: 600 1.375rem/1.2 var(--serif); }
-.sugg__reason { margin: 0 0 10px; color: var(--muted); }
-.sugg__btns { display: flex; gap: 8px; flex-wrap: wrap; }
-.sugg__btns .btn { flex: 1; min-width: 8rem; }
-
-.club-group { margin-top: 24px; }
-.club-group__title { font: 600 1.125rem/1.2 var(--serif); margin: 0; padding-bottom: 6px; border-bottom: var(--line); }
-.club-list { list-style: none; margin: 0; padding: 0; }
-.club { padding: 8px 0; }
-.club-list--edit .club { border-bottom: var(--dots); padding: 12px 0; }
-.club__row { display: flex; align-items: baseline; gap: 8px; min-height: 32px; }
-.club__name { font: 600 1.25rem/1.2 var(--serif); font-variation-settings: "opsz" 36; margin: 0; }
-.club__leader { flex: 1; border-bottom: var(--dots); transform: translateY(-4px); opacity: .5; }
-.club__carry { font-weight: 600; font-size: 1.25rem; }
-.club__carry small { font-size: 0.9375rem; color: var(--muted); font-weight: 500; }
-.club__stats { margin: 4px 0 0; font-size: 0.9375rem; color: var(--muted); }
-.club .stepper { margin-top: 8px; }
-.club .stepper input { width: 4.5ch; flex: 0 0 5ch; font-size: 1.25rem; }
-
-/* --- Leveä näyttö ----------------------------------------------------------------- */
-@media (min-width: 900px) {
-  /* Aloitus: teksti omalla paperipalstallaan, kuva oikealla. */
-  .home { display: grid; grid-template-columns: minmax(440px, 40%) 1fr; }
-  .home__photo { position: relative; inset: auto; grid-column: 2; grid-row: 1; min-height: 100svh; }
-  .home__photo img { object-position: 50% 60%; }
-  .home__content {
-    grid-column: 1; grid-row: 1; max-width: none;
-    justify-content: center; gap: 20px;
-    padding: 48px clamp(40px, 5vw, 88px);
-  }
-  .home__content .wordmark { position: absolute; top: 32px; }
-  .home__title { margin: 0; font-size: clamp(3rem, 4.6vw, 4.75rem); }
-  .home .btn--primary { width: auto; align-self: flex-start; padding: 0 36px; margin: 16px 0 0; }
-
-  .advice { padding-top: 36px; gap: 20px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--tabs) + env(safe-area-inset-bottom) + 14px); z-index: 6; transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 24px; background: var(--ink); color: var(--white); font-weight: 600;
 }
+.toast:empty { display: none; }

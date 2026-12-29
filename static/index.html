@@ -3,219 +3,80 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Caddie – oikea maila tuulessa ja mäessä</title>
-  <meta name="description" content="Caddie laskee pelimatkan tuulen, korkeuseron ja lyöntipaikan mukaan ja valitsee mailan.">
-  <meta name="theme-color" content="#F6F5EF">
+  <title>Caddie</title>
+  <meta name="description" content="Caddie laskee pelimatkan ja valitsee mailan.">
+  <meta name="theme-color" content="#FFFFFF">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/assets/img/icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-  <link rel="preload" href="/assets/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/instrument-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/css/app.css">
   <script type="module" src="/static/js/app.js"></script>
 </head>
 <body>
-  <a class="skip" href="#main">Siirry sisältöön</a>
+  <main id="main" tabindex="-1">
+    <!-- Lyönti -->
+    <section class="view" id="view-shot" aria-labelledby="shot-title">
+      <h1 id="shot-title" class="visually-hidden">Lyönti</h1>
 
-  <!-- 1. Aloitus -->
-  <section class="view home" id="view-home" data-view="home" aria-labelledby="home-title">
-    <picture class="home__photo">
-      <source media="(min-width: 900px)" srcset="{{hero.src_large}}">
-      <img src="{{hero.src}}" data-fallback="{{hero.fallback}}" alt="{{hero.alt}}" width="800" height="1200" fetchpriority="high">
-    </picture>
-    <div class="home__content">
-      <p class="wordmark">Caddie</p>
-      <h1 id="home-title" class="home__title">Oikea maila silloinkin, kun ei ole tyyntä.</h1>
-      <p class="home__lede">Kerro matka, tuuli ja mäki. Caddie laskee pelimatkan ja valitsee mailan omista matkoistasi.</p>
-      <a class="btn btn--primary btn--block" href="#/neuvo">Kysy caddielta</a>
+      <button class="tell" id="open-ask" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 6-6.9h-2Z"/></svg>
+        Kerro lyönti
+      </button>
+
+      <button class="answer" id="result-card" type="button" aria-describedby="answer-hint" aria-busy="true">
+        <span aria-live="polite">
+          <span class="answer__club" id="r-club">&nbsp;</span>
+          <span class="answer__line" id="r-line">&nbsp;</span>
+          <span class="answer__warn" id="r-warn" hidden></span>
+        </span>
+        <span class="answer__more" id="answer-hint">Miksi?</span>
+      </button>
+      <p class="error" id="result-error" role="alert" hidden></p>
+
+      <div class="distance">
+        <label class="visually-hidden" for="f-distance">Matka kohteeseen metreinä</label>
+        <div class="stepper stepper--big" id="distance-stepper"></div>
+      </div>
+
+      <div class="tiles">
+        <button class="tile" type="button" data-sheet="wind"><span>Tuuli</span><strong id="t-wind"></strong></button>
+        <button class="tile" type="button" data-sheet="elev"><span>Korkeusero</span><strong id="t-elev"></strong></button>
+        <button class="tile" type="button" data-sheet="lie"><span>Paikka</span><strong id="t-lie"></strong></button>
+        <button class="tile" type="button" data-sheet="hazard"><span>Este</span><strong id="t-hazard"></strong></button>
+      </div>
+
+      <button class="btn btn--quiet" id="open-feedback" type="button">Merkkaa lyönti</button>
+    </section>
+
+    <!-- Bägi -->
+    <section class="view" id="view-bag" aria-labelledby="bag-title" hidden>
+      <header class="head">
+        <h1 id="bag-title">Bägi</h1>
+        <button class="btn btn--small" id="add-club" type="button">Lisää</button>
+      </header>
+      <ul class="suggestions" id="suggestions" aria-label="Ehdotukset"></ul>
+      <ul class="clubs" id="clubs"></ul>
+      <p class="error" id="bag-error" role="alert" hidden></p>
+    </section>
+  </main>
+
+  <nav class="tabs" aria-label="Päävalikko">
+    <a href="#/" data-nav="shot">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21V3l11 4.5L9 11.2V21z"/></svg>Lyönti</a>
+    <a href="#/bagi" data-nav="bag">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8h8v11a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2zM8 2h2v5H8zM11 3h2v4h-2zM14 2h2v5h-2z"/></svg>Bägi<span class="tabs__dot" id="nav-dot" hidden><span class="visually-hidden">, uusi ehdotus</span></span></a>
+  </nav>
+
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet__box">
+      <header class="head">
+        <h2 id="sheet-title" tabindex="-1"></h2>
+        <button class="btn btn--small" id="sheet-close" type="button">Valmis</button>
+      </header>
+      <div id="sheet-body"></div>
     </div>
-    <p class="credit credit--on-photo">Kuva: <a href="{{hero.profile}}">{{hero.photographer}}</a> / <a href="{{hero.unsplash}}">Unsplash</a></p>
-  </section>
-
-  <div class="app" id="app" hidden>
-    <header class="topbar">
-      <a class="wordmark wordmark--small" href="#/">Caddie</a>
-      <nav class="tabs" aria-label="Päävalikko">
-        <a class="tabs__link" href="#/neuvo" data-nav="advice">Lyönti</a>
-        <a class="tabs__link" href="#/bagi" data-nav="bag">Bägi <span class="tabs__badge" id="nav-badge" hidden></span></a>
-      </nav>
-    </header>
-
-    <main id="main" tabindex="-1">
-      <!-- 2. Lyöntineuvo -->
-      <section class="view advice" id="view-advice" data-view="advice" aria-labelledby="advice-title" hidden>
-        <h1 id="advice-title" class="visually-hidden">Lyöntineuvo</h1>
-
-        <form class="ask" id="ask-form" autocomplete="off">
-          <label class="ask__label" for="ask-text">Kerro lyönti omin sanoin</label>
-          <textarea class="ask__text" id="ask-text" name="text" rows="3" maxlength="300" enterkeyhint="go"
-                    placeholder="150 m, kova vastatuuli vähän oikealta, 5 m alamäkeen"></textarea>
-          <div class="ask__row">
-            <button class="icon-btn" id="mic" type="button" aria-label="Sanele lyönti" aria-pressed="false" hidden>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-2.1a7 7 0 0 0 6-6.9h-2Z"/></svg>
-            </button>
-            <button class="btn btn--primary ask__go" type="submit">Tulkitse</button>
-          </div>
-          <p class="ask__status" id="ask-status" role="status"></p>
-        </form>
-
-        <details class="fields" id="fields">
-          <summary class="interp" id="interp">
-            <span class="interp__line is-empty" id="interp-line">Tai syötä luvut itse</span>
-            <span class="interp__act" id="interp-act" aria-hidden="true">Korjaa</span>
-          </summary>
-          <form class="fields__form" id="shot-form" novalidate>
-            <div class="field field--distance">
-              <label for="f-distance">Matka kohteeseen</label>
-              <div class="stepper">
-                <button type="button" class="stepper__btn" data-delta="-5" aria-label="Matka −5 m">−5</button>
-                <button type="button" class="stepper__btn" data-delta="-1" aria-label="Matka −1 m">−1</button>
-                <input id="f-distance" name="distance_m" type="number" inputmode="numeric" min="10" max="350" value="150" required>
-                <span class="stepper__unit" aria-hidden="true">m</span>
-                <button type="button" class="stepper__btn" data-delta="1" aria-label="Matka +1 m">+1</button>
-                <button type="button" class="stepper__btn" data-delta="5" aria-label="Matka +5 m">+5</button>
-              </div>
-              <p class="field__error" id="err-distance_m"></p>
-            </div>
-
-            <fieldset class="field field--wind">
-              <legend>Tuuli</legend>
-              <div class="wind">
-                <div class="clock" id="clock" role="radiogroup" aria-label="Mistä tuuli puhaltaa, kellotauluna lyöntilinjaan nähden"></div>
-                <div class="wind__side">
-                  <label for="f-wind">Nopeus</label>
-                  <div class="stepper stepper--compact">
-                    <button type="button" class="stepper__btn" data-delta="-1" aria-label="Tuuli −1 m/s">−</button>
-                    <input id="f-wind" name="wind_speed_ms" type="number" inputmode="decimal" min="0" max="25" step="1" value="0">
-                    <span class="stepper__unit" aria-hidden="true">m/s</span>
-                    <button type="button" class="stepper__btn" data-delta="1" aria-label="Tuuli +1 m/s">+</button>
-                  </div>
-                  <p class="field__hint" id="wind-desc" aria-live="polite"></p>
-                </div>
-              </div>
-              <p class="field__error" id="err-wind_speed_ms"></p>
-            </fieldset>
-
-            <div class="field">
-              <label for="f-elev">Korkeusero kohteeseen</label>
-              <div class="stepper stepper--compact">
-                <button type="button" class="stepper__btn" data-delta="-1" aria-label="Korkeusero −1 m">−</button>
-                <input id="f-elev" name="elevation_m" type="number" inputmode="numeric" min="-60" max="60" value="0">
-                <span class="stepper__unit" aria-hidden="true">m</span>
-                <button type="button" class="stepper__btn" data-delta="1" aria-label="Korkeusero +1 m">+</button>
-              </div>
-              <p class="field__hint" id="elev-desc">Tasainen</p>
-              <p class="field__error" id="err-elevation_m"></p>
-            </div>
-
-            <fieldset class="field">
-              <legend>Lyöntipaikka</legend>
-              <div class="segmented">
-                <label><input type="radio" name="lie" value="tee"><span>Tii</span></label>
-                <label><input type="radio" name="lie" value="fairway" checked><span>Väylä</span></label>
-                <label><input type="radio" name="lie" value="rough"><span>Karheikko</span></label>
-                <label><input type="radio" name="lie" value="bunker"><span>Bunkkeri</span></label>
-              </div>
-            </fieldset>
-
-            <fieldset class="field field--hazard">
-              <legend>Este lyöntilinjalla</legend>
-              <label class="switch">
-                <input type="checkbox" id="f-hazard-on" name="hazard_on">
-                <span>Lyönnin pitää ylittää este</span>
-              </label>
-              <div class="hazard" id="hazard-fields" hidden>
-                <div class="hazard__row">
-                  <label for="f-front">Alkaa</label>
-                  <div class="stepper stepper--compact">
-                    <button type="button" class="stepper__btn" data-delta="-5" aria-label="Esteen alku −5 m">−</button>
-                    <input id="f-front" name="front_m" type="number" inputmode="numeric" min="20" max="340" value="120">
-                    <span class="stepper__unit" aria-hidden="true">m</span>
-                    <button type="button" class="stepper__btn" data-delta="5" aria-label="Esteen alku +5 m">+</button>
-                  </div>
-                </div>
-                <div class="hazard__row">
-                  <label for="f-back">Loppuu</label>
-                  <div class="stepper stepper--compact">
-                    <button type="button" class="stepper__btn" data-delta="-5" aria-label="Esteen loppu −5 m">−</button>
-                    <input id="f-back" name="back_m" type="number" inputmode="numeric" min="20" max="340" value="135">
-                    <span class="stepper__unit" aria-hidden="true">m</span>
-                    <button type="button" class="stepper__btn" data-delta="5" aria-label="Esteen loppu +5 m">+</button>
-                  </div>
-                </div>
-                <div class="hazard__row">
-                  <label for="f-layup">Lempimatka layupin jälkeen</label>
-                  <div class="stepper stepper--compact">
-                    <button type="button" class="stepper__btn" data-delta="-10" aria-label="Lempimatka −10 m">−</button>
-                    <input id="f-layup" name="layup_pref_m" type="number" inputmode="numeric" min="30" max="200" placeholder="–">
-                    <span class="stepper__unit" aria-hidden="true">m</span>
-                    <button type="button" class="stepper__btn" data-delta="10" aria-label="Lempimatka +10 m">+</button>
-                  </div>
-                </div>
-                <p class="field__error" id="err-hazard"></p>
-              </div>
-            </fieldset>
-          </form>
-        </details>
-
-        <div class="answer-wrap" id="result" aria-busy="false">
-          <article class="answer" id="result-card" aria-labelledby="r-club" hidden>
-            <div class="answer__head" aria-live="polite">
-              <p class="answer__strategy" id="r-strategy"></p>
-              <p class="answer__club" id="r-club"></p>
-              <p class="answer__line" id="r-line"></p>
-            </div>
-
-            <div class="feedback" role="group" aria-labelledby="fb-title">
-              <span class="feedback__q" id="fb-title">Miten meni<span class="visually-hidden" id="fb-club"></span>?</span>
-              <button class="chip" type="button" data-result="short">Lyhyt</button>
-              <button class="chip" type="button" data-result="good">Hyvä</button>
-              <button class="chip" type="button" data-result="long">Pitkä</button>
-            </div>
-            <p class="feedback__status" id="fb-status" role="status"></p>
-
-            <figure class="map">
-              <svg id="map" viewBox="0 0 300 340" role="img" aria-labelledby="map-desc"></svg>
-              <figcaption id="map-desc" class="visually-hidden"></figcaption>
-            </figure>
-
-            <details class="why" id="why">
-              <summary class="why__summary">Näytä miksi</summary>
-              <div class="why__body">
-                <dl class="ledger" id="r-ledger" aria-label="Pelimatkan laskelma"></dl>
-                <div class="caddie">
-                  <p id="r-explain"></p>
-                  <p class="caddie__src" id="r-explain-src"></p>
-                </div>
-                <ul class="notes" id="r-notes"></ul>
-                <section class="alts" aria-labelledby="alts-title">
-                  <h2 id="alts-title" class="h3">Vaihtoehdot</h2>
-                  <ul class="alts__list" id="r-alts"></ul>
-                </section>
-              </div>
-            </details>
-          </article>
-          <p class="answer__error" id="result-error" role="alert" hidden></p>
-        </div>
-      </section>
-
-      <!-- 3. Bägi ja oppiminen -->
-      <section class="view bag" id="view-bag" data-view="bag" aria-labelledby="bag-title" hidden>
-        <header class="bag__header">
-          <h1 id="bag-title" class="h1">Bägi</h1>
-          <button class="btn btn--outline bag__edit" id="bag-edit" type="button" aria-pressed="false">Muokkaa</button>
-        </header>
-        <p class="bag__intro" id="bag-intro">Täyden lyönnin kanto tyynellä. Merkitse lyönnin jälkeen, miten se meni: viiden lyönnin jälkeen Caddie ehdottaa mailalle uutta matkaa.</p>
-
-        <section class="suggestions" id="suggestions" aria-labelledby="sugg-title" hidden>
-          <h2 id="sugg-title" class="h3">Ehdotetut päivitykset</h2>
-          <ul class="suggestions__list" id="sugg-list"></ul>
-        </section>
-
-        <div class="clubs" id="clubs"></div>
-        <p class="bag__status" id="bag-status" role="status"></p>
-      </section>
-    </main>
-  </div>
+  </dialog>
+  <p class="toast" id="toast" role="status"></p>
 </body>
 </html>

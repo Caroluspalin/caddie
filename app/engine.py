@@ -21,6 +21,9 @@ NYRKKISÄÄNNÖT (tuoteomistajan hyväksymät):
      ei yllä kohteeseen, kohdetta lyhennetään, kunnes maila riittää (huomio + riski keskitaso).
  12. Pelimatka on aina vähintään 0 m: jyrkkä alamäki rajataan niin, ettei summa mene negatiiviseksi.
      Korkeusero ei saa olla suurempi kuin matka (syötteen validointi).
+ 13. Jos mailan hajonta on mitattu, lasketaan osuus lyönneistä, joka jää esteeseen (kanto
+     normaalijakautunut). Vähintään 10 % nostaa riskin keskitasolle ja vähintään 25 % korkeaksi.
+     Hajonta ei vaihda mailaa. Ilman mittauksia prosenttia ei arvata.
 
 Pyöristys: jokainen säätö pyöristetään kokonaisiksi metreiksi (puolikkaat poispäin nollasta),
 ja pelimatka on matka + pyöristettyjen säätöjen summa. Näin näytetyt luvut summautuvat aina.
@@ -50,31 +53,33 @@ HAZARD_CARRY_MARGIN_M = 10
 LAYUP_MARGIN_M = 10
 AIM_PCT_PER_MS = 0.005
 LOW_RISK_MARGIN_M = 20
+HAZARD_MEDIUM_PCT = 10
+HAZARD_HIGH_PCT = 25
 MAX_PLAYS_LIKE_M = LIMITS["plays_like_m"][1]
 
 
 class NoClubError(ValueError):
     """Bägissä ei ole yhtään mailaa, jota voi käyttää tästä lyöntipaikasta."""
 
-DEFAULT_BAG: list[tuple[str, str, int]] = [
-    ("D", "Driver", 210),
-    ("3w", "3-puu", 190),
-    ("5w", "5-puu", 175),
-    ("4h", "4-hybridi", 165),
-    ("5i", "5-rauta", 155),
-    ("6i", "6-rauta", 145),
-    ("7i", "7-rauta", 135),
-    ("8i", "8-rauta", 125),
-    ("9i", "9-rauta", 115),
-    ("PW", "PW", 105),
-    ("GW", "GW", 92),
-    ("SW", "SW", 78),
-    ("LW", "LW", 62),
+DEFAULT_BAG: list[tuple[str, str, str, int]] = [
+    ("D", "Driver", "driver", 210),
+    ("3w", "3-puu", "wood", 190),
+    ("5w", "5-puu", "wood", 175),
+    ("4h", "4-hybridi", "hybrid", 165),
+    ("5i", "5-rauta", "iron", 155),
+    ("6i", "6-rauta", "iron", 145),
+    ("7i", "7-rauta", "iron", 135),
+    ("8i", "8-rauta", "iron", 125),
+    ("9i", "9-rauta", "iron", 115),
+    ("PW", "PW", "wedge", 105),
+    ("GW", "GW", "wedge", 92),
+    ("SW", "SW", "wedge", 78),
+    ("LW", "LW", "wedge", 62),
 ]
 
 
 def default_bag() -> list[Club]:
-    return [Club(id=i, label=label, carry_m=c) for i, label, c in DEFAULT_BAG]
+    return [Club(id=i, label=label, kind=kind, carry_m=c) for i, label, kind, c in DEFAULT_BAG]
 
 
 def round_m(x: float) -> int:
@@ -123,13 +128,24 @@ def hazard_window(shot: ShotInput) -> tuple[float, float]:
 
 
 def _eligible(bag: list[Club], lie: str) -> list[Club]:
-    clubs = [c for c in bag if lie == "tee" or c.id != "D"]
+    clubs = [c for c in bag if lie == "tee" or c.kind != "driver"]
     return sorted(clubs, key=lambda c: c.carry_m)
 
 
 def _safe(club: Club, window: tuple[float, float]) -> bool:
     front_pl, back_pl = window
     return club.carry_m >= back_pl + HAZARD_CARRY_MARGIN_M or club.carry_m <= front_pl - LAYUP_MARGIN_M
+
+
+def hazard_pct(club: Club, window: tuple[float, float]) -> int | None:
+    """Osuus (%) lyönneistä, joiden kanto osuu esteeseen (sääntö 13)."""
+    if club.spread_m is None or window[1] < window[0]:
+        return None
+
+    def below(x: float) -> float:
+        return 0.5 * (1 + math.erf((x - club.carry_m) / (club.spread_m * math.sqrt(2))))
+
+    return round_m(100 * (below(window[1]) - below(window[0])))
 
 
 def _layup_plan(shot: ShotInput, clubs: list[Club], head: float, window):
@@ -206,6 +222,13 @@ def advise(shot: ShotInput, bag: list[Club]) -> Advice:
         if shot.lie == "bunker" or partial or (strategy == "layup" and layup[6]):
             risk = "medium"
 
+    in_hazard = None if partial else hazard_pct(club, window)
+    if in_hazard is not None:
+        if in_hazard >= HAZARD_HIGH_PCT:
+            risk = "high"
+        elif in_hazard >= HAZARD_MEDIUM_PCT and risk == "low":
+            risk = "medium"
+
     aim_m = round_m(AIM_PCT_PER_MS * target * abs(cross))
     aim = Aim(direction="center" if aim_m == 0 else ("right" if cross > 0 else "left"), meters=aim_m)
 
@@ -220,6 +243,7 @@ def advise(shot: ShotInput, bag: list[Club]) -> Advice:
         short_of_target=short_of_target,
         partial_swing=partial,
         hazard_margin_m=margin,
+        hazard_pct=in_hazard,
         wind=WindComponents(head_ms=round(head, 1), cross_ms=round(cross, 1)),
         alternatives=alternatives,
         notes=notes,

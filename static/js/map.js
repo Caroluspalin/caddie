@@ -1,12 +1,13 @@
-// Väyläpiirros yardage bookin tapaan: ohut musteviiva, lyöntisuunta ylös.
+// Väyläpiirros: haalea väylä, vihreä lentorata, lyöntisuunta ylös.
 // Sarakkeet: vasemmalla matka-asteikko, keskellä väylä ja lentorata, oikealla nimiöt.
 // Nimiöt eivät koskaan osu asteikon tai lentoradan päälle, koska niillä on oma sarakkeensa.
 // Kaikki teksti asetetaan textContentilla, ei innerHTML:llä.
 
 const NS = "http://www.w3.org/2000/svg";
-const INK = "#0D3B2E";
-const FLAG = "#F2C230";
-const PAPER = "#F6F5EF";
+const INK = "#12241A";
+const GREEN = "#0A7A3D";
+const TINT = "#EFF7F2";
+const WHITE = "#FFFFFF";
 const FONT = "Instrument Sans, sans-serif";
 
 const TEE_Y = 322;
@@ -73,11 +74,11 @@ export function drawMap(svg, caption, input, advice) {
     svg.append(text({ x: SCALE_X - 9, y: y(m) + 4, "text-anchor": "end", "font-size": 10.5 }, `${m}`));
   }
 
-  // Väylän ääriviiva
+  // Väylä
   const gy = y(dist);
   svg.append(el("path", {
-    d: `M112 ${TEE_Y + 6} C 88 ${TEE_Y - 90}, 80 ${gy + 80}, 94 ${gy - 22} M144 ${TEE_Y + 6} C 168 ${TEE_Y - 90}, 176 ${gy + 80}, 162 ${gy - 22}`,
-    fill: "none", stroke: INK, "stroke-width": 1, "stroke-opacity": 0.55,
+    d: `M112 ${TEE_Y + 6} C 88 ${TEE_Y - 90}, 80 ${gy + 80}, 94 ${gy - 22} L162 ${gy - 22} C 176 ${gy + 80}, 168 ${TEE_Y - 90}, 144 ${TEE_Y + 6} Z`,
+    fill: TINT,
   }));
 
   const labels = [];
@@ -91,10 +92,10 @@ export function drawMap(svg, caption, input, advice) {
     label(188, (top + bottom) / 2, ["Este", `${Math.round(input.hazard.front_m)}–${Math.round(input.hazard.back_m)} m`]);
   }
 
-  // Viheriö ja lippu (ainoa keltainen)
-  svg.append(el("ellipse", { cx: CX, cy: gy, rx: 22, ry: 13, fill: PAPER, stroke: INK, "stroke-width": 1.2 }));
+  // Viheriö ja lippu
+  svg.append(el("ellipse", { cx: CX, cy: gy, rx: 22, ry: 13, fill: WHITE, stroke: INK, "stroke-width": 1.2 }));
   svg.append(el("line", { x1: CX, y1: gy, x2: CX, y2: gy - 22, stroke: INK, "stroke-width": 1.4 }));
-  svg.append(el("path", { d: `M${CX} ${gy - 22} L${CX + 13} ${gy - 17.5} L${CX} ${gy - 13} Z`, fill: FLAG, stroke: INK, "stroke-width": 0.8 }));
+  svg.append(el("path", { d: `M${CX} ${gy - 22} L${CX + 13} ${gy - 17.5} L${CX} ${gy - 13} Z`, fill: GREEN }));
   label(CX + 22, gy, [`${Math.round(dist)} m`], true);
 
   // Tähtäys ja lentorata
@@ -104,10 +105,10 @@ export function drawMap(svg, caption, input, advice) {
   if (side) svg.append(el("line", { x1: CX, y1: TEE_Y, x2: aimX, y2: landY, stroke: INK, "stroke-width": 0.8, "stroke-dasharray": "2 3" }));
   const flight = el("path", {
     d: `M${CX} ${TEE_Y} Q ${CX + 2 * (aimX - CX)} ${(TEE_Y + landY) / 2} ${CX} ${landY}`,
-    fill: "none", stroke: INK, "stroke-width": 2, "stroke-linecap": "round", class: "flight",
+    fill: "none", stroke: GREEN, "stroke-width": 3, "stroke-linecap": "round",
   });
   svg.append(flight);
-  svg.append(el("circle", { cx: CX, cy: landY, r: 5, fill: PAPER, stroke: INK, "stroke-width": 1.4 }));
+  svg.append(el("circle", { cx: CX, cy: landY, r: 5, fill: WHITE, stroke: INK, "stroke-width": 1.4 }));
   if (side) svg.append(el("circle", { cx: aimX, cy: landY, r: 2.5, fill: INK }));
   if (advice.strategy === "layup") label(CX + 6, landY, [`Layup ${advice.target_m} m`], true);
 
@@ -133,10 +134,6 @@ export function drawMap(svg, caption, input, advice) {
     svg.append(el("circle", { cx: wx, cy: wy, r: 3, fill: "none", stroke: INK, "stroke-width": 1.2 }));
   }
   svg.append(text({ x: wx + 18, y: wy + 4, "font-weight": 600 }, input.wind_speed_ms > 0 ? `${input.wind_speed_ms} m/s` : "tyyni"));
-
-  try {
-    flight.style.setProperty("--len", String(Math.ceil(flight.getTotalLength())));
-  } catch { /* vanha selain */ }
 
   // Ruudunlukijalle sama sanallisesti
   const parts = [`Väyläpiirros: viheriö ${Math.round(dist)} metrissä.`];

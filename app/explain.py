@@ -108,12 +108,24 @@ def _allowed(shot: ShotInput, a: Advice):
         m = _CLUB_RE.fullmatch(c.label)
         if m:
             club_keys.add((m.group(1), _KIND[m.group(2).lower()]))
-    return numbers, labels, club_keys, any(c.id == "D" for c in clubs)
+    return numbers, labels, club_keys, any(c.kind == "driver" for c in clubs)
+
+
+def _strip_own_names(text: str, a: Advice) -> str:
+    """Poistaa tuloksen mailojen omat nimet ("Vokey 52°"), ettei nimen lukua pidetä matkana.
+
+    Vakionimet (7-rauta, PW, Driver) jätetään, koska ne tarkistetaan tarkemmin alla.
+    """
+    for c in [a.club, *[o.club for o in a.alternatives]]:
+        if not any(r.fullmatch(c.label) for r in (_CLUB_RE, _WEDGE_RE, _DRIVER_RE)):
+            text = re.sub(rf"(?<!\w){re.escape(c.label)}(?!\w)", " ", text, flags=re.I)
+    return text
 
 
 def is_consistent(text: str, shot: ShotInput, a: Advice) -> bool:
     if not text or len(text) > MAX_CHARS or not 2 <= count_sentences(text) <= 3:
         return False
+    text = _strip_own_names(text, a)
     if _ENGLISH_RE.search(text) or _SLANG_RE.search(text):
         return False
     # Suunta ja strategia: mainittu puoli = tähtäyksen puoli, layup vain layup-neuvossa.

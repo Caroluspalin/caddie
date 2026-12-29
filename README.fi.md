@@ -41,12 +41,17 @@ nyrkkisääntöinä tiedostossa `app/engine.py`. OpenAI-malli (`gpt-5.4-mini`, v
 
 Ilman API-avainta kaikki toimii sääntöpohjaisesti.
 
-## Kuvat (Unsplash)
+## Oma bägi
 
-Kuvat näytetään Unsplash API -ohjeen mukaisesti hotlinkattuina, ja kuvaaja mainitaan linkkeineen.
-Kun haluat päivittää ne, lisää `.env`-tiedostoon `UNSPLASH_ACCESS_KEY` ja `UNSPLASH_APP_NAME`
-ja aja `uv run python scripts/fetch_photos.py`. Avain pysyy skriptissä eikä koskaan päädy
-selaimeen. Jos verkkoa ei ole, sivu vaihtaa paikallisiin varakuviin (`assets/img/`).
+Mailoja voi lisätä, nimetä uudelleen ja poistaa. Kirjautumista ei ole: ensimmäinen muutos luo
+selaimelle oman bägin, joka tunnistetaan evästeestä. Evästeiden tyhjennys hävittää bägin.
+
+- **Mitatut kannot** (esim. TrackMan): viiden uuden mittauksen jälkeen Caddie ehdottaa mediaania.
+- **Hajonta** näkyy, kun mittauksia on viisi. Esteen kohdalla siitä lasketaan, kuinka moni lyönti
+  jäisi esteeseen, ja se voi nostaa riskiä. Mailan valintaa se ei muuta.
+
+Vanhan version `caddie.db` siirtyy uuteen muotoon käynnistyksessä. Alkuperäisestä jää kopio
+`caddie.v1.db`, ja vanhan bägin saa ensimmäinen selain, joka muuttaa bägiä.
 
 ## Testit ja laaduntarkistus
 
@@ -66,9 +71,8 @@ uv run python qa/screenshots.py URL          # kuvakaappaukset 390 px ja 1440 px
 | `app/models.py` | Syötteen ja tuloksen skeemat ja rajat |
 | `app/parsing.py` | Sääntöjäsennin ja LLM-jäsennin |
 | `app/explain.py` | Selitys ja sen tarkistin |
-| `app/store.py` | SQLite: bägi, lyönnit, oppiva bägi |
+| `app/store.py` | SQLite: bägit, lyönnit, mitatut kannot, ehdotukset |
 | `app/main.py` | FastAPI-reitit, virheviestit, CSRF-suoja |
 | `static/` | Frontend ilman build-vaihetta |
-| `assets/` | Kuvien tiedot (`photos.json`), varakuvat, fontit ja ikonit, ks. `assets/CREDITS.md` |
-| `scripts/fetch_photos.py` | Kuvien haku Unsplash API:lla |
+| `assets/` | Fontti ja ikonit |
 | `tests/parser_eval.json` | Jäsentimen 10 lauseen eval-taulukko |

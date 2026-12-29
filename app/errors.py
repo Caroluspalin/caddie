@@ -13,6 +13,9 @@ LABELS = {
     "back_m": "Esteen takareuna",
     "layup_pref_m": "Lempimatka",
     "carry_m": "Kantomatka",
+    "carries": "Kanto",
+    "label": "Nimi",
+    "kind": "Tyyppi",
     "club_id": "Maila",
     "result": "Tulos",
     "text": "Teksti",
@@ -34,7 +37,8 @@ def translate(errors: list[dict], prefix: tuple = ("body",)) -> list[dict]:
     for e in errors:
         loc = [str(p) for p in e.get("loc", ()) if p not in prefix]
         field = ".".join(loc) or "input"
-        label = LABELS.get(loc[-1], loc[-1]) if loc else "Syöte"
+        names = [p for p in loc if not p.isdigit()]  # listan indeksi ei ole kentän nimi
+        label = LABELS.get(names[-1], names[-1]) if names else "Syöte"
         typ = e.get("type", "")
         ctx = e.get("ctx") or {}
         if typ == "missing":
@@ -55,6 +59,10 @@ def translate(errors: list[dict], prefix: tuple = ("body",)) -> list[dict]:
                 field = next((f for prefix, f in ROOT_FIELD.items() if msg.startswith(prefix)), field)
         elif typ == "json_invalid":
             msg = "Pyyntö ei ole kelvollista JSONia."
+        elif typ == "too_long":
+            msg = f"{label}: enintään {ctx.get('max_length')} kerralla."
+        elif typ == "too_short":
+            msg = f"{label}: anna vähintään yksi luku."
         elif typ == "string_too_long":
             msg = f"{label}: enintään {ctx.get('max_length')} merkkiä."
         elif typ == "string_too_short":
