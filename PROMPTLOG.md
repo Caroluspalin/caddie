@@ -3,6 +3,8 @@
 Tekoäly ja työn murros, vaihe 1: GenAI-kokeilut ohjelmistokehittäjän roolissa.
 Jokaisesta kehotteesta: työkalu, kehote sellaisenaan, mitä tapahtui, mikä meni pieleen ja kriittinen arvio.
 
+> Tämä loki kattaa kurssityön (kierrokset 1–4). Joulukuun 2026 lopussa käyttöliittymä uusittiin ja bägi laajennettiin tekoälyavusteisesti, eikä sen kehotteita ole kirjattu tähän.
+
 ## Työkalut
 
 | Työkalu | Mihin |
@@ -248,6 +250,7 @@ AA-kontrasti, näppäimistö, ruudunlukijalabelit), Unsplash-attribuutio.
 - **Tekoäly löysi samalla oman aiemman bugin:** "170 metriä alamäkeen" luki luvun 170 korkeuseroksi.
 - QA-skripti odottaa nyt uutta pyyntö-id:tä tekstin sijaan ja mittaa ajan klikkauksesta mailaan.
 - Uudet testit: `tests/test_speed.py`, laajennettu `tests/test_parser.py`.
+
 **Mitattu aika** (ajat tiedostoissa `qa/before/timing.json` ja `qa/after/timing.json`):
 
 | | Ennen | Jälkeen |
@@ -345,6 +348,7 @@ kunnossa, sano se.
 - Katselmointi kannatti. 235 vihreää testiä eivät löytäneet yhtään näistä, koska testit oli kirjoitettu samalla oletuksella kuin koodi. Riippumaton agentti ilman toteutuksen kontekstia keksi syötteitä, joita toteuttava agentti ei ollut ajatellut.
 - Tärkein löydös liittyy suoraan tekoälyn turvallisuuteen: hallusinaatiotarkistin oli olemassa ja testattu, mutta se oli liian kapea. "Tarkistettu"-merkintä sovelluksessa lupasi enemmän kuin tarkistin teki.
 - Kolme vakavinta löydöstä toistettiin itse ajamalla. Koodia lukemalla tehdyt löydökset (5, 7–10) ovat päätelmiä, ei varmistettuja bugeja.
+
 ### Korjauskierros (commitit bd2df89 ja 6a930d4)
 
 #### Kehote
@@ -380,7 +384,7 @@ että ne eivät enää toistu.
 | 1 Selityksen tarkistin | Lukusanat muunnetaan numeroiksi ennen lukujen tarkistusta. Mailaslangi hylätään. Selityksessä mainitun suunnan on vastattava tähtäystä ja layupin strategiaa. |
 | 2 Pelimatkan rajat | Korkeusero ei saa olla matkaa suurempi. Pelimatka on aina ≥ 0. `plays_like_m`-kentän raja on 0–700, ja virheissä on suomenkieliset nimet. |
 | 3 Liian pitkä layup | Layup-kohde lyhennetään mailan kantoon. Samalla tulee huomio ja riski nousee keskitasolle. |
-| 4 LLM-jäsennin | Korkeuseron etumerkin on vastattava suuntaa. Nolla hyväksytään vain, jos teksti tukee sitä. Lyöntipaikka ja tuulen suunta tarkistetaan sääntöjäsenninä vastaan. |
+| 4 LLM-jäsennin | Korkeuseron etumerkin on vastattava suuntaa. Nolla hyväksytään vain, jos teksti tukee sitä. Lyöntipaikka ja tuulen suunta tarkistetaan sääntöjäsennintä vastaan. |
 | 5 Pyyntöraja | LLM-reiteillä on raja 30 pyyntöä / min / IP (429), ja oletushost on 127.0.0.1. |
 | 6–10 Pienet | "3-5 m/s" ei ole este. Tyhjästä bägistä tulee selkeä virhe. `/api/docs` on käytössä vain asetuksella `CADDIE_DOCS=1`. Docstringit on päivitetty. |
 
@@ -427,9 +431,3 @@ Testit kirjoitettiin ensin, ja ne kaatuivat ennen korjausta. Rajoitus jää voim
 - Korjaus toi mukanaan uuden vian. Pyyntöraja lisättiin katselmoinnin perusteella, mutta sen ensimmäinen toteutus oli itse haavoittuva. Tämä on hyvä esimerkki siitä, miksi tekoälyn korjauksetkin pitää katselmoida.
 - Kaksi eri katselmointia (laatu- ja tietoturvakatselmointi) löysivät eri asioita.
 - Agentti merkitsi itse, mitä se jätti tarkistamatta. Ne ovat ihmisen päätettäviä tai testattavia asioita, eivät valmiita ratkaisuja.
-
----
-
-## Lisättävä myöhemmin
-
-- [ ] Yhteenveto raporttiin: mitä tekoäly teki hyvin, missä ihminen oli välttämätön.
